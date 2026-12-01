@@ -85,7 +85,7 @@ test('publish rejects a current animal carrying more than identity', async () =>
   const auth = { authorization: 'Bearer ingest-secret' };
 
   // `current` is published so the board can show what is being read. Identity
-  // only -- the crawler's record also holds birth date, sex, colour and
+  // only -- the crawler's record also holds birth date, sex, color and
   // genetic defect findings, and those must not reach a public URL even if a
   // future change to publish_status.py stops trimming them.
   const res = await publish(post({

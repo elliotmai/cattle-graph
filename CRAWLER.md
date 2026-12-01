@@ -151,7 +151,7 @@ modules/_animal/ajax/{tab}.php?u=&a={REG}&can_edit=0&thetime={ms}
 `_breeding`, `_genotype`, `_ownership`, … `scrape_animal()` fetches
 `_pedigree`, `_genotype`, `_epds` and (unless `--no-progeny`) `_progeny`.
 Fetching only the container yields an animal with no parents, so a recursive
-crawl finds no neighbours and stops dead at its seeds.
+crawl finds no neighbors and stops dead at its seeds.
 
 **2. A missing registration returns HTTP 200 and the ordinary site shell** — no
 error, no "not found". Absence of the `Registration:` cell is the only signal, so
@@ -160,7 +160,7 @@ writing an empty record.
 
 **3. The values live in `<td>Label:</td><td>value</td>` pairs.** Regexing the
 flattened page text scrapes the sidebar instead — the "International Letter" year
-table becomes a date of birth, `Owner` becomes a coat colour. Note also that
+table becomes a date of birth, `Owner` becomes a coat color. Note also that
 `Genetic Makeup` percentages are decimals (`73.049% MA`): matching only the
 integer part yields breeds at 733%.
 

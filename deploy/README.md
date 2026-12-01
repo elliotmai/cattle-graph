@@ -143,7 +143,7 @@ report a frozen count for ever.
 
 ### Both halves on one page
 
-The board shows two sets of numbers, labelled **The crawl** and **The graph**,
+The board shows two sets of numbers, labeled **The crawl** and **The graph**,
 because they come from different places and are easy to confuse:
 
 | section | source | says |

@@ -5,7 +5,7 @@ The crawl box has no inbound ports open, so it publishes rather than being
 polled. Run from a systemd timer every 30s.
 
 Progress, plus the identity of the animal being read right now. The status
-files carry a full `current` record -- name, registration, colour, birth date,
+files carry a full `current` record -- name, registration, color, birth date,
 sex and genetic defect findings -- and this projection keeps only the three
 identity fields, dropping the rest along with `pid`. That is why the projection
 lives here rather than in the function: what is not published never leaves the
@@ -33,12 +33,12 @@ APP_DIR = os.environ.get("APP_DIR", "/opt/cattle-graph")
 ALLOWED = ("association", "state", "done", "pending", "failed", "skipped",
            "rate_per_min", "pct", "updated_at", "current")
 
-# The status file's `current` block is a full animal record: name, reg, colour,
+# The status file's `current` block is a full animal record: name, reg, color,
 # date of birth, sex and genetic defect codes with their status. Only the three
 # identity fields are published -- enough to show what is being read right now,
 # without putting birth dates and defect findings on a public URL. Widening
 # this is a deliberate act, not an oversight: add the key here and to the
-# allowlist in publish.mjs, which rejects anything it does not recognise.
+# allowlist in publish.mjs, which rejects anything it does not recognize.
 CURRENT_FIELDS = ("association", "reg", "name")
 
 # The graph half of the board. dashboard_web.py's refresh loop writes

@@ -4,7 +4,7 @@ Cattle pipeline dashboard — a clean, modern browser UI (stdlib only).
     python dashboard_web.py
 
 Opens http://localhost:8787 : one live card per association showing the animal
-currently being read (reg, name, colour, DOB), a completion bar and stats, plus
+currently being read (reg, name, color, DOB), a completion bar and stats, plus
 a Neo4j panel with graph totals, the Free/Carrier/Suspect/Unknown distribution,
 and a sequential "Load to Neo4j" view. It launches/stops the crawlers and the
 loader for you. Set NEO4J_URI / NEO4J_USERNAME / NEO4J_PASSWORD before launching

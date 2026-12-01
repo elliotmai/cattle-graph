@@ -41,7 +41,7 @@ The shipped build replays a **real crawl** of the American Chianina Association 
 
 Only 12 records went in, but 26 animals came out. The extra 14 are **parent
 stubs** — sires and dams named by a pedigree before their own record was
-crawled. They arrive dim grey and brighten when their record lands, which is what
+crawled. They arrive dim gray and brighten when their record lands, which is what
 makes load order irrelevant. Six records merged onto a stub that was already
 there, and those pulse gold rather than adding a star; that pulse *is* the
 resolution ladder firing.
@@ -50,7 +50,7 @@ Most animals carry a `MAINE:` cross-registration alongside their `CHIA:` one —
 the same animal, registered in two associations, resolved to a single star. That
 is the whole point of the graph, and here it is happening on real data.
 
-Defect loci are coloured by the worst result any animal on them returned:
+Defect loci are colored by the worst result any animal on them returned:
 free (muted blue), suspect (orange), carrier (red), affected (bright red).
 
 Transport bar: play/pause, restart, speed (0.5–4×), and a scrubber with a tick at

@@ -229,7 +229,7 @@ class Frontier:
         """Mark every pending animal from another association as skipped.
 
         A pedigree cites registrations in other registries, and DigitalBeef
-        serves ten of them, so following those neighbours walks the crawler out
+        serves ten of them, so following those neighbors walks the crawler out
         of the breed it was started for and into the next one. Parked rather
         than deleted: --reset-skipped puts them all back if the scope is ever
         widened again.
@@ -348,7 +348,7 @@ def run(args) -> int:
         log.info("Archiving raw pages to %s (gzipped).", args.html_store)
 
     status_assoc = (args.association or "").upper() or "MIXED"
-    # None means "crawl whatever the frontier holds" -- the original behaviour.
+    # None means "crawl whatever the frontier holds" -- the original behavior.
     scope = status_assoc if (args.stay_in_association and args.association) else None
     if args.stay_in_association and not args.association:
         log.warning("--stay-in-association needs --association; crawling unscoped.")
