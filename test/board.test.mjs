@@ -124,7 +124,7 @@ test('one reading is not a trend', () => {
 test('the page names both totals without reusing one word for both', () => {
   const html = renderHtml(summarize([entry()]));
   // Records crawled and distinct animals in the graph are different facts;
-  // labelling both "Animals" is what made this confusing in the first place.
+  // labeling both "Animals" is what made this confusing in the first place.
   assert.match(html, /<dt>Recorded<\/dt><dd>103,876/);   // crawled
   assert.match(html, /<dt>Animals<\/dt><dd>268,112/);    // deduplicated nodes
   assert.match(html, /<dt>Registrations<\/dt><dd>300,503/);

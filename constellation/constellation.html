@@ -701,7 +701,7 @@
       case "animal": {
         const n = addNode(animalId(ev.uid), "animal", ev.name || "(unnamed)", {
           "Intl ID": ev.intl_id || "—", uid: ev.uid, Sex: ev.sex || "—",
-          Born: ev.dob || "—", Colour: ev.color || "—", Horn: ev.horn || "—",
+          Born: ev.dob || "—", Color: ev.color || "—", Horn: ev.horn || "—",
           Tattoo: ev.tattoo || "—"
         });
         n.stub = !!ev.stub;
@@ -720,7 +720,7 @@
           if (ev.name) n.label = ev.name;
           Object.assign(n.meta, {
             "Intl ID": ev.intl_id || n.meta["Intl ID"], Sex: ev.sex || n.meta.Sex,
-            Born: ev.dob || n.meta.Born, Colour: ev.color || n.meta.Colour,
+            Born: ev.dob || n.meta.Born, Color: ev.color || n.meta.Color,
             Horn: ev.horn || n.meta.Horn
           });
           if (n.stub) { n.stub = false; n.r = 6.0; n.color = "#f2f6ff"; n.halo = "#a8c6ff"; }
@@ -848,7 +848,7 @@
         if (d2 < 1) { dx = (rnd() - 0.5); dy = (rnd() - 0.5); d2 = 1; }
         const d = Math.sqrt(d2);
         if (d > 340 * ds) continue;
-        // labelled stars need elbow room for their type, not just their glyph
+        // labeled stars need elbow room for their type, not just their glyph
         const bulk = (a.showLabel && b.showLabel) ? 2.1 : 1;
         const f = (2300 * ds * bulk * (a.r + b.r) / 11) / d2 * k;
         const ux = dx / d, uy = dy / d;

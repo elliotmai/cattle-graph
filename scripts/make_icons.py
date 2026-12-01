@@ -63,7 +63,7 @@ def tapered(points, w0, w1):
 
 
 def draw_mark(img, scale=1.0, dy=0.0):
-    """The longhorn skull, centred, scaled about the canvas centre."""
+    """The longhorn skull, centered, scaled about the canvas center."""
     d = ImageDraw.Draw(img)
     cx, cy = S / 2, S / 2 + dy * S
 

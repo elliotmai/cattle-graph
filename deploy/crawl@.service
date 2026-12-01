@@ -12,7 +12,7 @@
 # cited registration in another registry is enqueued and followed, and since
 # DigitalBeef serves ten associations the CHIA crawler ends up walking
 # Simmental and Hereford -- three crawlers racing each other into the same
-# neighbouring breeds. Cross-registry links still reach the graph from the
+# neighboring breeds. Cross-registry links still reach the graph from the
 # record's cross_refs, so nothing is lost but the foreign animal's own page.
 #
 # --skip-foreign is NOT here, for the same reason --reset-skipped is not: it is

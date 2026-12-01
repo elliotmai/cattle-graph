@@ -176,7 +176,7 @@ const dur = (days) => {
 };
 
 /**
- * Three states, three colours, and the colour means the same thing wherever it
+ * Three states, three colors, and the color means the same thing wherever it
  * appears: green is moving, neutral is resting, red needs a person. Idle used to
  * wear the green "good" pill, which said all was well about a crawler doing
  * nothing.
@@ -344,7 +344,7 @@ export function renderHtml(s) {
      Two rules hold the whole page together:
        - Type: numbers and names wear the slab; labels and prose wear the
          sans, in sentence case. Sizes come only from the --t-* scale.
-       - Colour: green is moving, neutral is resting, red needs a person.
+       - Color: green is moving, neutral is resting, red needs a person.
          Tan is the one accent and goes on exactly one figure: time left.
 
      Mobile first -- every base rule targets a narrow screen, and the
@@ -407,7 +407,7 @@ export function renderHtml(s) {
   .unit{font-family:var(--sans); font-weight:400; font-size:var(--t-sm); color:var(--dim)}
   .alert{color:var(--barn)}
   /* The line-key is how a number ties to a line. Text never wears the series
-     colour -- a mark beside it carries the identity instead. */
+     color -- a mark beside it carries the identity instead. */
   .key{
     display:inline-block; width:.75rem; height:2px; border-radius:1px;
     margin-right:var(--s2); vertical-align:middle;
@@ -473,7 +473,7 @@ export function renderHtml(s) {
     font-size:var(--t-xl); line-height:1.1; font-variant-numeric:tabular-nums;
   }
   /* "How long until this is over" is the question the page gets asked most,
-     so it is the one figure given the accent colour. */
+     so it is the one figure given the accent color. */
   .totals .eta dd{color:var(--tan)}
 
   .tests{margin-top:var(--s4); padding-top:var(--s4); border-top:1px solid var(--rule-soft)}

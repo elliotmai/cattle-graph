@@ -55,7 +55,7 @@ export default async (request) => {
     'rate_per_min', 'pct', 'updated_at', 'current',
   ]);
   // `current` names the animal being read right now. Identity only -- the
-  // crawler's own record also carries colour, birth date, sex and genetic
+  // crawler's own record also carries color, birth date, sex and genetic
   // defect findings, and those are not published. publish_status.py trims it
   // at the source; this is the second gate, so the guarantee does not rest on
   // the client having done it right.

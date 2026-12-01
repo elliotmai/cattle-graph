@@ -93,7 +93,7 @@ DigitalBeef serves ten associations, and a pedigree freely cites registrations
 in the others. Unscoped, following those citations walks a crawler clean out of
 the breed it was started for: the Chianina run picks up a Simmental sire, then
 that animal's pedigree and progeny, and three crawlers end up racing each other
-through the same neighbouring registries. `--association` alone does **not**
+through the same neighboring registries. `--association` alone does **not**
 prevent this — it only sets the default for bare seeds.
 
 The symptom is a frontier that grows faster than it drains:
