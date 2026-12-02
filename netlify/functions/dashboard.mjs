@@ -324,6 +324,9 @@ export function renderHtml(s) {
 </script>
 <meta name="color-scheme" content="light dark">
 <title>Cattle Graph</title>
+<!-- Hive usage tracking for Insights: screens, taps and paths, never what anyone types. -->
+<script src="https://hive.flyingdoublemranch.com/hive-track.js" defer></script>
+<script>(function s(n){if(window.hiveTrack)return window.hiveTrack.start({app:'cattlegraph'});if(n<20)setTimeout(function(){s(n+1)},500)})(0)</script>
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
