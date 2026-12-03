@@ -1,6 +1,7 @@
 import { getStore } from '@netlify/blobs';
 import { timingSafeEqual } from 'node:crypto';
 import { appendPoint, isDue, mergeBoards } from '../lib/history.mjs';
+import { watch } from '../lib/watch.mjs';
 
 /**
  * Where the crawl box sends its progress.
@@ -133,8 +134,62 @@ export default async (request) => {
     // Deliberately swallowed; the publish itself already succeeded.
   }
 
-  return json({ ok: true, source, boards: entry.boards.length, recorded });
+  // Tell Hive Brain and the phone what changed (netlify/lib/watch.mjs). Best
+  // effort like the history: a Brain or ntfy outage must never cost the crawl
+  // box its publish.
+  let watched = null;
+  try {
+    watched = await watchCrawl(store, entry);
+  } catch (e) {
+    console.error('[watch]', e?.message);
+  }
+
+  return json({ ok: true, source, boards: entry.boards.length, recorded, ...(watched ? { watched } : {}) });
 };
+
+/**
+ * Run the watcher over every publisher's boards and send what it says.
+ *
+ * Needs HIVE_BRAIN_KEY (a Hive Brain key, `hb_…`) for Brain, and
+ * HIVE_NOTIFY_KEY (Hive Settings > Phone notifications > App keys, cattlegraph)
+ * plus HIVE_NOTIFY_TO (the Hive person's id or email) for the phone. Either half missing just skips that half. HIVE_URL overrides
+ * where Hive lives.
+ */
+async function watchCrawl(store, entry, { fetchImpl = fetch, env = process.env, now = Date.now() } = {}) {
+  const brainKey = env.HIVE_BRAIN_KEY;
+  const notifyKey = env.HIVE_NOTIFY_KEY;
+  const notifyTo = env.HIVE_NOTIFY_TO;
+  if (!brainKey && !(notifyKey && notifyTo)) return null;
+  const hive = (env.HIVE_URL || 'https://hive.flyingdoublemranch.com').replace(/\/$/, '');
+
+  const prev = await store.get('watch', { type: 'json' }).catch(() => null);
+  // The first look only learns where things stand: no phone alerts for
+  // crawls that finished or were blocked before the watcher existed.
+  const first = !prev;
+  const boards = mergeBoards(await everySource(store, entry));
+  const { state, brain, notify } = watch(prev, boards, now);
+  await store.setJSON('watch', state);
+
+  const post = (path, headers, body) => fetchImpl(`${hive}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8000),
+  }).then((r) => r.ok).catch(() => false);
+
+  let reported = 0, notified = 0;
+  if (brainKey) {
+    for (const r of brain) {
+      if (await post('/api/brain/report', { authorization: `Bearer ${brainKey}` }, r)) reported++;
+    }
+  }
+  if (notifyKey && notifyTo && !first) {
+    for (const m of notify) {
+      if (await post('/api/notify', { 'x-hive-notify-key': notifyKey }, { to: notifyTo.includes('@') ? { email: notifyTo } : { user: notifyTo }, app: 'cattlegraph', ...m })) notified++;
+    }
+  }
+  return { reported, notified };
+}
 
 /**
  * Every publisher's latest boards, this request's included.
