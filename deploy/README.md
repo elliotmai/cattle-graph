@@ -86,6 +86,17 @@ sudo systemctl enable --now crawl@LIMI crawl@BRAUN
 sudo systemctl restart cattle-dashboard     # picks up the new ASSOCIATIONS
 ```
 
+Simmental (`SIMM`) works the same way with seed `3561070`, but it is read
+from herdbook.org by `simmental.py`, not DigitalBeef. Herdbook has no public
+progeny view, so from a seed the crawl only climbs to ancestors. ASA numbers
+are sequential, so queue the rest with an enumeration (it only adds rows; the
+unit drains them at the usual delay, two requests per animal):
+
+```bash
+sudo -u ubuntu .venv/bin/python crawl.py --association SIMM \
+    --db frontier_SIMM.db --enumerate 3000000 4100000 --add-seeds-only
+```
+
 ### Clearing the old cross-registry failures
 
 Before `--stay-in-association`, the crawlers queued the Angus and Simmental

@@ -70,6 +70,9 @@ jobs:
       # make sure every script on the crawl box still parses.
       - name: compile every script
         run: python3 -m py_compile *.py deploy/*.py
+      - name: test_simmental.py
+        if: always()
+        run: python3 test_simmental.py
       - name: test_dedup.py
         run: python3 test_dedup.py
 

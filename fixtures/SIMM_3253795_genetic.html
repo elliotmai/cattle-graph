@@ -1,0 +1,558 @@
+			
+		
+		
+		
+		
+										
+		
+		
+		
+		
+		
+		
+		
+		
+				
+		<!DOCTYPE HTML PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+		<html>
+			<head>
+				<title></title>
+				<meta http-equiv=”X-UA-Compatible” content=”ie=edge,chrome=1″>
+																	<link rel="stylesheet" href="/styles/animalSearch/GeneticV003.css" type="text/css">
+									<link rel="stylesheet" href="/styles/LayoutV024.css" type="text/css">
+									<link rel="stylesheet" href="/styles/animalSearch/AnimalSearchV008.css" type="text/css">
+									<link rel="stylesheet" href="/styles/help/HelpV001.css" type="text/css">
+									<link rel="stylesheet" href="/styles/social/SocialV002.css" type="text/css">
+									<link rel="stylesheet" href="/styles/common/NoteV002.css" type="text/css">
+													<script language="JavaScript" type="text/javascript" src="/scripts/common/jquery/jquery-3.5.1.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/utils/OnLoaderV001.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/layout/NavMenuV009.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/common/LoadingV002.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/common/AlertsV009.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/common/LinkV005.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/help/StandardHelpV006.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/memberSearch/MemberSearchV007.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/layout/MultiLevelMenuV002.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/animalSearch/AnimalSearchV008.js"></script>    
+								<script language="JavaScript" type="text/javascript">
+																				
+																			</script>
+			</head>
+			<body>
+									<div id="sideDrawer">
+						<div id="sideNav" class="navFontSize">
+	<div id="sideNavMenuWrapper" class="multiLevelSlideMenu hidden navFontSize">
+		<div id="sideNavHeader" class="noDisplay">
+			<div class="headerLeft">
+				<span id="sideNavTitle">
+					NAV
+				</span>
+			</div>
+			<div class="headerMid">
+				<div class="subTitle">Main</div>
+			</div>
+			<div class="headerRight">
+				<div id="sideNavOff">
+					X
+				</div>
+			</div>
+		</div>
+		<ul id="sideNavMenu">
+							<li class="navFontSize">
+					<a href="https://herdbook.org/simmapp/template/Login.vm">Log In</a>
+				</li>
+									<li class="navFontSize">
+							<a href="/simmapp/template/help,HelpIndex.vm">
+					Help
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="$link.url">
+					Data Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+										<ul class="submenu">
+								<li class="navFontSize">
+							<a href="/simmapp/template/animalSearch,AnimalSearch.vm">
+					Animal Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/animalSearch,CustomEpdSearch.vm">
+					Epd Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/memberSearch,memberSearchIndex.vm">
+					Member Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="$link.url">
+					% And Epd Avrgs
+					<span class="arrow">&#x25B8;</span>
+				</a>
+										<ul class="submenu">
+								<li class="navFontSize">
+							<a href="/simmapp/action/pages.PagesAction/eventSubmit_displayPage/T/pageId/15/">
+					Possible Change
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Hybrid.vm">
+					Hybrid
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Simbrah.vm">
+					Simbrah
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,FullBlood.vm">
+					FullBlood
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Purebred.vm">
+					PureBred
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Top50Sires.vm">
+					Top 50 Sires
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+					</ul>
+					</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/dispatch,DispatchReports.vm">
+					Special Reports
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+					</ul>
+					</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/Index.vm">
+					Index
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			</ul>
+	</div>
+</div>					</div>
+					<div id="outerWrapper">
+						<div id="innerWrapper">
+							<div id="siteHeader" class="noprint">
+								<img id="siteLogo" class="noprint inlineBlock" src="/images/logo.png"/>
+								<nav id="navigation" class="noprint">
+									<ul id="herdbookNavigation">
+			<li>
+			<a href="https://herdbook.org/simmapp/template/Login.vm">Log In</a>
+		</li>
+					<li>
+							<a href="/simmapp/template/help,HelpIndex.vm">Help</a>
+								</li>
+			<li>
+							Data Search
+										<ul>
+								<li>
+							<a href="/simmapp/template/animalSearch,AnimalSearch.vm">Animal Search</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/animalSearch,CustomEpdSearch.vm">Epd Search</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/memberSearch,memberSearchIndex.vm">Member Search</a>
+								</li>
+			<li>
+							% And Epd Avrgs
+										<ul>
+								<li>
+							<a href="/simmapp/action/pages.PagesAction/eventSubmit_displayPage/T/pageId/15/">Possible Change</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Hybrid.vm">Hybrid</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Simbrah.vm">Simbrah</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,FullBlood.vm">FullBlood</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Purebred.vm">PureBred</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Top50Sires.vm">Top 50 Sires</a>
+								</li>
+					</ul>
+					</li>
+			<li>
+							<a href="/simmapp/template/dispatch,DispatchReports.vm">Special Reports</a>
+								</li>
+					</ul>
+					</li>
+			<li>
+							<a href="/simmapp/template/Index.vm">Index</a>
+								</li>
+	</ul>
+																		<div class="clear"></div>
+								</nav>
+								<div id="sideNavOnWrapper">
+									<div id="sideNavOn" ontouchstart="">
+										<span></span>
+										<span></span>
+										<span></span>
+									</div>
+								</div>
+							</div>
+							<div id="innerDataWrapper">
+								<div id="sessionStatus" class="noprint">
+									<div class="rightFloater">
+																					Herdbook Services
+																			</div>
+									<div class="leftFloater">
+																					You are not logged in<a href="https://herdbook.org/simmapp/template/Login.vm">(login)</a>
+																			</div>
+								</div>
+								<div class="clear"></div>
+								<div id="content">
+									
+
+
+<!-- Stupid IE centering hack -->
+<div style="text-align: center">
+	<div class="standard-container" style="margin: 0 auto; text-align: left;">
+		<table style="width: 100%">
+			<tbody>
+				<tr>
+					<td class="columnA">
+							<table>
+		<thead>
+			<tr>
+				<th colspan="2">
+					Legend
+				</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td class="TF">
+					TF
+				</td>
+				<td class="TF">
+					Tested Free
+				</td>
+			</tr>
+			<tr>
+				<td class="PF">
+					PF
+				</td>
+				<td class="PF">
+					Parentage Free
+				</td>
+			</tr>
+			<tr>
+				<td class="DF">
+					DF
+				</td>
+				<td class="DF">
+					Documented Free - <span class="xsm" style="font-style: italic">UNTESTED</span>
+				</td>
+			</tr>
+			<tr>
+				<td class="AF">
+					AF
+				</td>
+				<td class="AF">
+					Assumed Free/No Results
+				</td>
+			</tr>
+			<tr>
+				<td class="HC">
+					HC
+				</td>
+				<td class="HC">
+					Homozygous Carrier
+				</td>
+			</tr>
+			<tr>
+				<td class="TC">
+					TC
+				</td>
+				<td class="TC">
+					Tested Carrier
+				</td>
+			</tr>
+			<tr>
+				<td class="DC">
+					DC
+				</td>
+				<td class="DC">
+					Documented Carrier
+				</td>
+			</tr>
+			<tr>
+				<td class="CL">
+					CL
+				</td>
+				<td class="CL">
+					Carrier in Lineage
+				</td>
+			</tr>
+			<tr>
+				<td class="CL">
+					DL
+				</td>
+				<td class="CL">
+					Documented Carrier in Lineage
+				</td>
+			</tr>
+			<tr>
+				<td class="PR">
+					PR
+				</td>
+				<td class="PR">
+					Population Risk
+				</td>
+			</tr>
+		</tbody>
+	</table>
+						<br/>
+						<table>
+							<thead>
+								<tr>
+									<th colspan="2">
+									Defects
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+																																																																	</tbody>
+						</table>
+					<table>
+							<thead>
+								<tr>
+									<th colspan="2">
+									Traits
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+																					<tr>
+									<td>
+										CC
+									</td>
+									<td>
+										Coat Color - Red Gene
+									</td>
+								</tr>
+																												<tr>
+									<td>
+										CCA
+									</td>
+									<td>
+										Coat Color - Wild Type Gene
+									</td>
+								</tr>
+																												<tr>
+									<td>
+										DL
+									</td>
+									<td>
+										Dilutor
+									</td>
+								</tr>
+																												<tr>
+									<td>
+										HPS
+									</td>
+									<td>
+										Horn Gene
+									</td>
+								</tr>
+																				</tbody>
+						</table>
+					</td>
+					<td class="columnB">	
+						<h2>TraitTrac</h2>
+						<strong>Information on DNA and Genetic tests</strong>
+												
+																																																				
+																									<h3>Genetic Traits</h3>
+																				    	<h3 class="blueText" style="margin-top: 0em;"> 
+	    	CC 
+	    	<br/>
+	    	<span class="tip xsm">(Coat Color - Red Gene)</span>
+	    			</h3>
+				<button id="CCDecrementButton"  class="button noprint" onclick="AnimalSearch.alterPedigree('CC',-1);">-</button> Pedigree <button id="CCIncrementButton" class="button noprint" onclick="AnimalSearch.alterPedigree('CC',1);">+</button>
+    	
+    	<div id="CCPedigree" class="geneticPedigree">
+    									<div class="			TF
+	 pedlast" style="margin-left: 50px ">&nbsp;
+		HOOK`S BEACON 56B <em class="altNumber"> USAAR - 4271289  </em>
+		<a class="number 			TF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=2854180">2854180</a>
+		<span class="result"> TF </span>
+	</div>
+					<div class="			DF
+	 ped" style="margin-left: 0px ">&nbsp;
+		HOOK`S ENCORE 65E <em class="altNumber"> </em>
+		<a class="number 			DF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=3253795">3253795</a>
+		<span class="result"> DF </span>
+	</div>
+							<div class="			DF
+	 pedlast" style="margin-left: 50px ">&nbsp;
+		HOOK`S CHATTER 63C <em class="altNumber"> </em>
+		<a class="number 			DF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=3013463">3013463</a>
+		<span class="result"> DF </span>
+	</div>
+		    	</div>
+																												    	<h3 class="blueText" style="margin-top: 0em;"> 
+	    	CCA 
+	    	<br/>
+	    	<span class="tip xsm">(Coat Color - Wild Type Gene)</span>
+	    			</h3>
+				<button id="CCADecrementButton"  class="button noprint" onclick="AnimalSearch.alterPedigree('CCA',-1);">-</button> Pedigree <button id="CCAIncrementButton" class="button noprint" onclick="AnimalSearch.alterPedigree('CCA',1);">+</button>
+    	
+    	<div id="CCAPedigree" class="geneticPedigree">
+    									<div class="			TF
+	 pedlast" style="margin-left: 50px ">&nbsp;
+		HOOK`S BEACON 56B <em class="altNumber"> USAAR - 4271289  </em>
+		<a class="number 			TF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=2854180">2854180</a>
+		<span class="result"> TF </span>
+	</div>
+					<div class="			AF
+	 ped" style="margin-left: 0px ">&nbsp;
+		HOOK`S ENCORE 65E <em class="altNumber"> </em>
+		<a class="number 			AF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=3253795">3253795</a>
+		<span class="result"> AF </span>
+	</div>
+							<div class="			AF
+	 pedlast" style="margin-left: 50px ">&nbsp;
+		HOOK`S CHATTER 63C <em class="altNumber"> </em>
+		<a class="number 			AF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=3013463">3013463</a>
+		<span class="result"> AF </span>
+	</div>
+		    	</div>
+																												    	<h3 class="blueText" style="margin-top: 0em;"> 
+	    	DL 
+	    	<br/>
+	    	<span class="tip xsm">(Dilutor)</span>
+	    			</h3>
+				<button id="DLDecrementButton"  class="button noprint" onclick="AnimalSearch.alterPedigree('DL',-1);">-</button> Pedigree <button id="DLIncrementButton" class="button noprint" onclick="AnimalSearch.alterPedigree('DL',1);">+</button>
+    	
+    	<div id="DLPedigree" class="geneticPedigree">
+    									<div class="			TF
+	 pedlast" style="margin-left: 50px ">&nbsp;
+		HOOK`S BEACON 56B <em class="altNumber"> USAAR - 4271289  </em>
+		<a class="number 			TF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=2854180">2854180</a>
+		<span class="result"> TF </span>
+	</div>
+					<div class="			TF
+	 ped" style="margin-left: 0px ">&nbsp;
+		HOOK`S ENCORE 65E <em class="altNumber"> </em>
+		<a class="number 			TF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=3253795">3253795</a>
+		<span class="result"> TF </span>
+	</div>
+							<div class="			TF
+	 pedlast" style="margin-left: 50px ">&nbsp;
+		HOOK`S CHATTER 63C <em class="altNumber"> </em>
+		<a class="number 			TF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=3013463">3013463</a>
+		<span class="result"> TF </span>
+	</div>
+		    	</div>
+																												    	<h3 class="blueText" style="margin-top: 0em;"> 
+	    	HPS 
+	    	<br/>
+	    	<span class="tip xsm">(Horn Gene)</span>
+	    			</h3>
+				<button id="HPSDecrementButton"  class="button noprint" onclick="AnimalSearch.alterPedigree('HPS',-1);">-</button> Pedigree <button id="HPSIncrementButton" class="button noprint" onclick="AnimalSearch.alterPedigree('HPS',1);">+</button>
+    	
+    	<div id="HPSPedigree" class="geneticPedigree">
+    									<div class="			TF
+	 pedlast" style="margin-left: 50px ">&nbsp;
+		HOOK`S BEACON 56B <em class="altNumber"> USAAR - 4271289  </em>
+		<a class="number 			TF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=2854180">2854180</a>
+		<span class="result"> TF </span>
+	</div>
+					<div class="			DF
+	 ped" style="margin-left: 0px ">&nbsp;
+		HOOK`S ENCORE 65E <em class="altNumber"> </em>
+		<a class="number 			DF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=3253795">3253795</a>
+		<span class="result"> DF </span>
+	</div>
+							<div class="			DF
+	 pedlast" style="margin-left: 50px ">&nbsp;
+		HOOK`S CHATTER 63C <em class="altNumber"> </em>
+		<a class="number 			DF
+	" href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_performAnimalSearch=T&animalNumbers=3013463">3013463</a>
+		<span class="result"> DF </span>
+	</div>
+		    	</div>
+																        					</td>
+				</tr>
+			</tbody>
+		</table>
+		<div class="noprint">
+		<div class="standardTwoColumns">
+		<div class="leftColumn box">
+			<span>Useful Links</span>
+			<br/>
+			<a href="https://herdbook.org/simmapp/template/animalSearch%2CAnimalSearch.vm">New Animal Search</a>
+			<br/>
+			<a href="https://herdbook.org/simmapp/template/animalSearch%2CCustomEpdSearch.vm">Epd Animal Search</a>
+			<br/>
+			<a href="https://herdbook.org/simmapp/template/myHerd%2CMyHerdReports.vm">Herd Groups/Reports</a>
+			<br/>
+			<a href="https://herdbook.org/simmapp/template/plannedMating%2CPlanMate.vm">Planned Mating</a>
+					</div>
+		
+		<div class="rightColumn box">
+			<span>Reports</span>
+			<br/>
+			<a href="https://herdbook.org/simmapp/template/animalSearch%2CAnimalSearch.vm/action/animalSearch.AnimalSearchAction?eventSubmit_switchTemplate=T&template=basic&animalNumber=3253795">Basic Report</a>
+			<br/>
+			<a href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_switchTemplate=T&template=expanded&animalNumber=3253795">Expanded Report</a>
+			<br/>
+									&#8227;<a href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_switchTemplate=T&template=genetic&animalNumber=3253795">Genetic Detail</a>
+			<br/>
+								</div>
+	</div>
+
+</div>
+	</div>
+</div>
+
+								</div>
+								<footer id="footer">
+									<span>&copy; American Simmental Association - One Genetics Way, Bozeman, MT 59718 - 406.587.4531</span>
+								</footer>
+							</div>
+													</div>
+					</div>
+												</body>
+		</html>
+	

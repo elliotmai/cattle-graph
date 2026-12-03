@@ -1,0 +1,595 @@
+			
+		
+		
+		
+		
+										
+		
+		
+		
+		
+		
+		
+		
+		
+				
+		<!DOCTYPE HTML PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+		<html>
+			<head>
+				<title></title>
+				<meta http-equiv=”X-UA-Compatible” content=”ie=edge,chrome=1″>
+																	<link rel="stylesheet" href="/styles/LayoutV024.css" type="text/css">
+									<link rel="stylesheet" href="/styles/animalSearch/AnimalSearchV008.css" type="text/css">
+									<link rel="stylesheet" href="/styles/help/HelpV001.css" type="text/css">
+									<link rel="stylesheet" href="/styles/social/SocialV002.css" type="text/css">
+									<link rel="stylesheet" href="/styles/common/NoteV002.css" type="text/css">
+													<script language="JavaScript" type="text/javascript" src="/scripts/common/jquery/jquery-3.5.1.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/utils/OnLoaderV001.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/layout/NavMenuV009.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/common/LoadingV002.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/common/AlertsV009.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/common/LinkV005.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/help/StandardHelpV006.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/memberSearch/MemberSearchV007.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/layout/MultiLevelMenuV002.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/animalSearch/AnimalSearchV008.js"></script>    
+								<script language="JavaScript" type="text/javascript">
+																				
+																			</script>
+			</head>
+			<body>
+									<div id="sideDrawer">
+						<div id="sideNav" class="navFontSize">
+	<div id="sideNavMenuWrapper" class="multiLevelSlideMenu hidden navFontSize">
+		<div id="sideNavHeader" class="noDisplay">
+			<div class="headerLeft">
+				<span id="sideNavTitle">
+					NAV
+				</span>
+			</div>
+			<div class="headerMid">
+				<div class="subTitle">Main</div>
+			</div>
+			<div class="headerRight">
+				<div id="sideNavOff">
+					X
+				</div>
+			</div>
+		</div>
+		<ul id="sideNavMenu">
+							<li class="navFontSize">
+					<a href="https://herdbook.org/simmapp/template/Login.vm">Log In</a>
+				</li>
+									<li class="navFontSize">
+							<a href="/simmapp/template/help,HelpIndex.vm">
+					Help
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="$link.url">
+					Data Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+										<ul class="submenu">
+								<li class="navFontSize">
+							<a href="/simmapp/template/animalSearch,AnimalSearch.vm">
+					Animal Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/animalSearch,CustomEpdSearch.vm">
+					Epd Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/memberSearch,memberSearchIndex.vm">
+					Member Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="$link.url">
+					% And Epd Avrgs
+					<span class="arrow">&#x25B8;</span>
+				</a>
+										<ul class="submenu">
+								<li class="navFontSize">
+							<a href="/simmapp/action/pages.PagesAction/eventSubmit_displayPage/T/pageId/15/">
+					Possible Change
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Hybrid.vm">
+					Hybrid
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Simbrah.vm">
+					Simbrah
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,FullBlood.vm">
+					FullBlood
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Purebred.vm">
+					PureBred
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Top50Sires.vm">
+					Top 50 Sires
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+					</ul>
+					</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/dispatch,DispatchReports.vm">
+					Special Reports
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+					</ul>
+					</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/Index.vm">
+					Index
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			</ul>
+	</div>
+</div>					</div>
+					<div id="outerWrapper">
+						<div id="innerWrapper">
+							<div id="siteHeader" class="noprint">
+								<img id="siteLogo" class="noprint inlineBlock" src="/images/logo.png"/>
+								<nav id="navigation" class="noprint">
+									<ul id="herdbookNavigation">
+			<li>
+			<a href="https://herdbook.org/simmapp/template/Login.vm">Log In</a>
+		</li>
+					<li>
+							<a href="/simmapp/template/help,HelpIndex.vm">Help</a>
+								</li>
+			<li>
+							Data Search
+										<ul>
+								<li>
+							<a href="/simmapp/template/animalSearch,AnimalSearch.vm">Animal Search</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/animalSearch,CustomEpdSearch.vm">Epd Search</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/memberSearch,memberSearchIndex.vm">Member Search</a>
+								</li>
+			<li>
+							% And Epd Avrgs
+										<ul>
+								<li>
+							<a href="/simmapp/action/pages.PagesAction/eventSubmit_displayPage/T/pageId/15/">Possible Change</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Hybrid.vm">Hybrid</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Simbrah.vm">Simbrah</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,FullBlood.vm">FullBlood</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Purebred.vm">PureBred</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Top50Sires.vm">Top 50 Sires</a>
+								</li>
+					</ul>
+					</li>
+			<li>
+							<a href="/simmapp/template/dispatch,DispatchReports.vm">Special Reports</a>
+								</li>
+					</ul>
+					</li>
+			<li>
+							<a href="/simmapp/template/Index.vm">Index</a>
+								</li>
+	</ul>
+																		<div class="clear"></div>
+								</nav>
+								<div id="sideNavOnWrapper">
+									<div id="sideNavOn" ontouchstart="">
+										<span></span>
+										<span></span>
+										<span></span>
+									</div>
+								</div>
+							</div>
+							<div id="innerDataWrapper">
+								<div id="sessionStatus" class="noprint">
+									<div class="rightFloater">
+																					Herdbook Services
+																			</div>
+									<div class="leftFloater">
+																					You are not logged in<a href="https://herdbook.org/simmapp/template/Login.vm">(login)</a>
+																			</div>
+								</div>
+								<div class="clear"></div>
+								<div id="content">
+									
+
+
+<div class="ca animalSearch">
+			<h3>Animal List</h3>
+		<span class="leftFloater"><strong># 5 Results </strong></span>
+		<span class="button" onclick="AnimalSearch.toggleView();">Toggle</span>View
+		<form method="post" action="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction" style="display: inline">
+			<button type="submit" class="button" name="eventSubmit_downloadAnimals">Download</button>
+			<select name="fileType">
+				<option value="xlsx">Office Open XML (.xlsx)</option>
+				<option value="ods" selected="selected">OpenDocument (.ods)</option>
+			</select>
+		</form> 
+						<div class="xsm disposed">Red indicates animal is disposed</div>
+		<br/>
+		<br/>
+		<span class="tip xsm">Click header to sort</span>
+		<table class="ca xsm" id="animalList">
+			<thead>
+				<tr>
+					<th>ASA #</th>
+					<th>Tattoo</th>
+					<th>Name</th>
+											<th>CE</th>
+											<th>BW</th>
+											<th>WW</th>
+											<th>YW</th>
+											<th>ADG</th>
+											<th>DMI</th>
+											<th>$GN</th>
+											<th>HP</th>
+											<th>MCE</th>
+											<th>MILK</th>
+											<th>MWW</th>
+											<th>STAY</th>
+											<th>MW</th>
+											<th>CER</th>
+											<th>DOC</th>
+											<th>CW</th>
+											<th>YG</th>
+											<th>MARB</th>
+											<th>BF</th>
+											<th>REA</th>
+											<th>$API</th>
+											<th>$TI</th>
+									</tr>
+				<tr class="hideable">
+					<th>BirthDate</th>
+					<th>Sex</th>
+					<th>Breeds</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+											<th>Acc</th>
+									</tr>
+			</thead>
+			<tbody>
+																																	<tr class="indexTwo  topBorder sideBorder">
+						<td class="animalNumber"><strong><a href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_displayAnimal=T&animalNumber=3561070">3561070</a></strong></td>
+						<td>G9117</td>
+						<td><strong>BRIDLE BIT RESOURCE G9117</strong></td>
+													<td>12.8</td>
+													<td>-0.8</td>
+													<td>87.3</td>
+													<td>141.6</td>
+													<td>0.34</td>
+													<td>1.5</td>
+													<td>0.018</td>
+													<td>10.8</td>
+													<td>9.3</td>
+													<td>36.1</td>
+													<td>79.7</td>
+													<td>21.3</td>
+													<td>136.6</td>
+													<td>142.6</td>
+													<td>14.8</td>
+													<td>59.1</td>
+													<td>-0.36</td>
+													<td>0.48</td>
+													<td>-0.05</td>
+													<td>1.37</td>
+													<td>344.6</td>
+													<td>222.8</td>
+											</tr>
+					<tr class="indexTwo  bottomBorder sideBorder hideable">
+						<td>2019-03-12</td>
+						<td>B</td>
+						<td>PB SM</td>
+						
+																					<td>0.78</td>
+																												<td>0.89</td>
+																												<td>0.86</td>
+																												<td>0.86</td>
+																												<td>0.86</td>
+																												<td>0.52</td>
+																												<td>0.51</td>
+																												<td>0.54</td>
+																												<td>0.64</td>
+																												<td>0.62</td>
+																												<td>0.69</td>
+																												<td>0.53</td>
+																												<td>0.69</td>
+																												<td>0.32</td>
+																												<td>0.76</td>
+																												<td>0.59</td>
+																												<td>0.46</td>
+																												<td>0.67</td>
+																												<td>0.50</td>
+																												<td>0.58</td>
+																												<td>GE</td>
+																												<td></td>
+																		</tr>
+																													<tr class="indexOne  topBorder sideBorder">
+						<td class="animalNumber"><strong><a href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_displayAnimal=T&animalNumber=3253795">3253795</a></strong></td>
+						<td>65E</td>
+						<td><strong>HOOK`S ENCORE 65E</strong></td>
+													<td>10.1</td>
+													<td>-0.2</td>
+													<td>74.5</td>
+													<td>116.4</td>
+													<td>0.26</td>
+													<td>1.18</td>
+													<td>-0.022</td>
+													<td>9.5</td>
+													<td>5.3</td>
+													<td>25.9</td>
+													<td>63.1</td>
+													<td>21.2</td>
+													<td>108.9</td>
+													<td>61.2</td>
+													<td>17.9</td>
+													<td>24.7</td>
+													<td>-0.52</td>
+													<td>0.54</td>
+													<td>-0.066</td>
+													<td>1.31</td>
+													<td>316.7</td>
+													<td>174.5</td>
+											</tr>
+					<tr class="indexOne  bottomBorder sideBorder hideable">
+						<td>2017-02-15</td>
+						<td>B</td>
+						<td>PB SM</td>
+						
+																					<td>0.79</td>
+																												<td>0.90</td>
+																												<td>0.87</td>
+																												<td>0.87</td>
+																												<td>0.87</td>
+																												<td>0.58</td>
+																												<td>0.58</td>
+																												<td>0.68</td>
+																												<td>0.72</td>
+																												<td>0.75</td>
+																												<td>0.80</td>
+																												<td>0.67</td>
+																												<td>0.72</td>
+																												<td>0.33</td>
+																												<td>0.82</td>
+																												<td>0.77</td>
+																												<td>0.58</td>
+																												<td>0.74</td>
+																												<td>0.69</td>
+																												<td>0.74</td>
+																												<td>GE</td>
+																												<td></td>
+																		</tr>
+																													<tr class="indexTwo  topBorder sideBorder">
+						<td class="animalNumber"><strong><a href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_displayAnimal=T&animalNumber=3013463">3013463</a></strong></td>
+						<td>63C</td>
+						<td><strong>HOOK`S CHATTER 63C</strong></td>
+													<td>9.1</td>
+													<td>2.2</td>
+													<td>69.1</td>
+													<td>102.2</td>
+													<td>0.21</td>
+													<td>0.14</td>
+													<td>0.048</td>
+													<td>10.4</td>
+													<td>5.6</td>
+													<td>25.4</td>
+													<td>59.9</td>
+													<td>21.6</td>
+													<td>82.9</td>
+													<td>7.0</td>
+													<td>16.9</td>
+													<td>15.9</td>
+													<td>-0.34</td>
+													<td>0.27</td>
+													<td>-0.071</td>
+													<td>0.61</td>
+													<td>308.6</td>
+													<td>156.5</td>
+											</tr>
+					<tr class="indexTwo  bottomBorder sideBorder hideable">
+						<td>2015-03-02</td>
+						<td>C</td>
+						<td>3/4 SM 1/4 AN</td>
+						
+																					<td>0.55</td>
+																												<td>0.60</td>
+																												<td>0.57</td>
+																												<td>0.58</td>
+																												<td>0.58</td>
+																												<td>0.41</td>
+																												<td>0.45</td>
+																												<td>0.49</td>
+																												<td>0.51</td>
+																												<td>0.43</td>
+																												<td>0.49</td>
+																												<td>0.46</td>
+																												<td>0.59</td>
+																												<td>0.28</td>
+																												<td>0.55</td>
+																												<td>0.52</td>
+																												<td>0.41</td>
+																												<td>0.51</td>
+																												<td>0.43</td>
+																												<td>0.50</td>
+																												<td>GE</td>
+																												<td></td>
+																		</tr>
+																													<tr class="indexOne  topBorder sideBorder">
+						<td class="animalNumber"><strong><a href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_displayAnimal=T&animalNumber=%283000000%29">(3000000)</a></strong></td>
+						<td>BXFB</td>
+						<td><strong>BXFB</strong></td>
+													<td>11.0</td>
+													<td>3.4</td>
+													<td>69.2</td>
+													<td>103.4</td>
+													<td>0.21</td>
+													<td>0.27</td>
+													<td>0.053</td>
+													<td>7.7</td>
+													<td>5.5</td>
+													<td>28.5</td>
+													<td>63.0</td>
+													<td>15.8</td>
+													<td>95.6</td>
+													<td>44.1</td>
+													<td>14.1</td>
+													<td>27.0</td>
+													<td>-0.43</td>
+													<td>-0.05</td>
+													<td>-0.10</td>
+													<td>0.8</td>
+													<td>288.6</td>
+													<td>161.4</td>
+											</tr>
+					<tr class="indexOne  bottomBorder sideBorder hideable">
+						<td>2014-11-20</td>
+						<td>S</td>
+						<td>PB SM</td>
+						
+																					<td>0.27</td>
+																												<td>0.21</td>
+																												<td>0.20</td>
+																												<td>0.20</td>
+																												<td>0.20</td>
+																												<td>0.11</td>
+																												<td>0.13</td>
+																												<td>0.09</td>
+																												<td>0.19</td>
+																												<td>0.18</td>
+																												<td>0.21</td>
+																												<td>0.13</td>
+																												<td>0.11</td>
+																												<td>0.07</td>
+																												<td>0.18</td>
+																												<td>0.11</td>
+																												<td>0.08</td>
+																												<td>0.07</td>
+																												<td>0.06</td>
+																												<td>0.10</td>
+																												<td></td>
+																												<td></td>
+																		</tr>
+																													<tr class="indexTwo  topBorder sideBorder">
+						<td class="animalNumber"><strong><a href="https://herdbook.org/simmapp/action/animalSearch.AnimalSearchAction?eventSubmit_displayAnimal=T&animalNumber=2854180">2854180</a></strong></td>
+						<td>56B</td>
+						<td><strong>HOOK`S BEACON 56B</strong></td>
+													<td>14.5</td>
+													<td>-2.7</td>
+													<td>79.3</td>
+													<td>120.4</td>
+													<td>0.26</td>
+													<td>1.42</td>
+													<td>-0.062</td>
+													<td>9.9</td>
+													<td>10.4</td>
+													<td>28.6</td>
+													<td>68.2</td>
+													<td>18.7</td>
+													<td>111.4</td>
+													<td>67.6</td>
+													<td>9.1</td>
+													<td>46.0</td>
+													<td>-0.41</td>
+													<td>0.68</td>
+													<td>-0.017</td>
+													<td>1.6</td>
+													<td>347.4</td>
+													<td>214.1</td>
+											</tr>
+					<tr class="indexTwo  bottomBorder sideBorder hideable">
+						<td>2014-02-17</td>
+						<td>B</td>
+						<td>PB SM</td>
+						
+																					<td>0.91</td>
+																												<td>0.96</td>
+																												<td>0.95</td>
+																												<td>0.95</td>
+																												<td>0.95</td>
+																												<td>0.74</td>
+																												<td>0.74</td>
+																												<td>0.83</td>
+																												<td>0.88</td>
+																												<td>0.91</td>
+																												<td>0.93</td>
+																												<td>0.87</td>
+																												<td>0.88</td>
+																												<td>0.35</td>
+																												<td>0.92</td>
+																												<td>0.83</td>
+																												<td>0.62</td>
+																												<td>0.82</td>
+																												<td>0.78</td>
+																												<td>0.83</td>
+																												<td>GE</td>
+																												<td></td>
+																		</tr>
+							</tbody>
+		</table>
+	</div>
+
+								</div>
+								<footer id="footer">
+									<span>&copy; American Simmental Association - One Genetics Way, Bozeman, MT 59718 - 406.587.4531</span>
+								</footer>
+							</div>
+													</div>
+					</div>
+												</body>
+		</html>
+	

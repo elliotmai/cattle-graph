@@ -1,0 +1,304 @@
+			
+		
+		
+		
+		
+										
+		
+		
+		
+		
+		
+		
+		
+		
+				
+		<!DOCTYPE HTML PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+		<html>
+			<head>
+				<title></title>
+				<meta http-equiv=”X-UA-Compatible” content=”ie=edge,chrome=1″>
+																	<link rel="stylesheet" href="/styles/form-layout.css" type="text/css">
+									<link rel="stylesheet" href="/styles/animalSearch/AnimalSearchFormV003.css" type="text/css">
+									<link rel="stylesheet" href="/styles/LayoutV024.css" type="text/css">
+									<link rel="stylesheet" href="/styles/animalSearch/AnimalSearchV008.css" type="text/css">
+									<link rel="stylesheet" href="/styles/help/HelpV001.css" type="text/css">
+									<link rel="stylesheet" href="/styles/social/SocialV002.css" type="text/css">
+									<link rel="stylesheet" href="/styles/common/NoteV002.css" type="text/css">
+													<script language="JavaScript" type="text/javascript" src="/scripts/common/jquery/jquery-3.5.1.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/utils/OnLoaderV001.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/layout/NavMenuV009.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/common/LoadingV002.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/common/AlertsV009.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/common/LinkV005.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/help/StandardHelpV006.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/memberSearch/MemberSearchV007.js"></script>    
+									<script language="JavaScript" type="text/javascript" src="/scripts/layout/MultiLevelMenuV002.js"></script>    
+								<script language="JavaScript" type="text/javascript">
+																				
+																OnLoader.add(function(){PopUp.add({content:'Please click search to continue',timeout:4000});});
+														</script>
+			</head>
+			<body>
+									<div id="sideDrawer">
+						<div id="sideNav" class="navFontSize">
+	<div id="sideNavMenuWrapper" class="multiLevelSlideMenu hidden navFontSize">
+		<div id="sideNavHeader" class="noDisplay">
+			<div class="headerLeft">
+				<span id="sideNavTitle">
+					NAV
+				</span>
+			</div>
+			<div class="headerMid">
+				<div class="subTitle">Main</div>
+			</div>
+			<div class="headerRight">
+				<div id="sideNavOff">
+					X
+				</div>
+			</div>
+		</div>
+		<ul id="sideNavMenu">
+							<li class="navFontSize">
+					<a href="https://herdbook.org/simmapp/template/Login.vm">Log In</a>
+				</li>
+									<li class="navFontSize">
+							<a href="/simmapp/template/help,HelpIndex.vm">
+					Help
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="$link.url">
+					Data Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+										<ul class="submenu">
+								<li class="navFontSize">
+							<a href="/simmapp/template/animalSearch,AnimalSearch.vm">
+					Animal Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/animalSearch,CustomEpdSearch.vm">
+					Epd Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/memberSearch,memberSearchIndex.vm">
+					Member Search
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="$link.url">
+					% And Epd Avrgs
+					<span class="arrow">&#x25B8;</span>
+				</a>
+										<ul class="submenu">
+								<li class="navFontSize">
+							<a href="/simmapp/action/pages.PagesAction/eventSubmit_displayPage/T/pageId/15/">
+					Possible Change
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Hybrid.vm">
+					Hybrid
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Simbrah.vm">
+					Simbrah
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,FullBlood.vm">
+					FullBlood
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Purebred.vm">
+					PureBred
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/epdAnalytics,Top50Sires.vm">
+					Top 50 Sires
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+					</ul>
+					</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/dispatch,DispatchReports.vm">
+					Special Reports
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+					</ul>
+					</li>
+			<li class="navFontSize">
+							<a href="/simmapp/template/Index.vm">
+					Index
+					<span class="arrow">&#x25B8;</span>
+				</a>
+								</li>
+			</ul>
+	</div>
+</div>					</div>
+					<div id="outerWrapper">
+						<div id="innerWrapper">
+							<div id="siteHeader" class="noprint">
+								<img id="siteLogo" class="noprint inlineBlock" src="/images/logo.png"/>
+								<nav id="navigation" class="noprint">
+									<ul id="herdbookNavigation">
+			<li>
+			<a href="https://herdbook.org/simmapp/template/Login.vm">Log In</a>
+		</li>
+					<li>
+							<a href="/simmapp/template/help,HelpIndex.vm">Help</a>
+								</li>
+			<li>
+							Data Search
+										<ul>
+								<li>
+							<a href="/simmapp/template/animalSearch,AnimalSearch.vm">Animal Search</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/animalSearch,CustomEpdSearch.vm">Epd Search</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/memberSearch,memberSearchIndex.vm">Member Search</a>
+								</li>
+			<li>
+							% And Epd Avrgs
+										<ul>
+								<li>
+							<a href="/simmapp/action/pages.PagesAction/eventSubmit_displayPage/T/pageId/15/">Possible Change</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Hybrid.vm">Hybrid</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Simbrah.vm">Simbrah</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,FullBlood.vm">FullBlood</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Purebred.vm">PureBred</a>
+								</li>
+			<li>
+							<a href="/simmapp/template/epdAnalytics,Top50Sires.vm">Top 50 Sires</a>
+								</li>
+					</ul>
+					</li>
+			<li>
+							<a href="/simmapp/template/dispatch,DispatchReports.vm">Special Reports</a>
+								</li>
+					</ul>
+					</li>
+			<li>
+							<a href="/simmapp/template/Index.vm">Index</a>
+								</li>
+	</ul>
+																		<div class="clear"></div>
+								</nav>
+								<div id="sideNavOnWrapper">
+									<div id="sideNavOn" ontouchstart="">
+										<span></span>
+										<span></span>
+										<span></span>
+									</div>
+								</div>
+							</div>
+							<div id="innerDataWrapper">
+								<div id="sessionStatus" class="noprint">
+									<div class="rightFloater">
+																					Herdbook Services
+																			</div>
+									<div class="leftFloater">
+																					You are not logged in<a href="https://herdbook.org/simmapp/template/Login.vm">(login)</a>
+																			</div>
+								</div>
+								<div class="clear"></div>
+								<div id="content">
+									
+
+<center class="animalSearch">
+	<h1>Animal Search</h1>
+	<form method="post" action="https://herdbook.org/simmapp/template/animalSearch%2CAnimalSearch.vm/action/animalSearch.AnimalSearchAction">
+		<div class="standard-container standardTwoColumns">
+			<div class="leftColumn">
+				<fieldset class="dynamicMargin">
+					<legend>Registration #'s<span class="help" point="h1"></span></legend> 
+					<textarea name="animalNumbers">2527532</textarea>
+				</fieldset>
+			</div>
+			<div class="rightColumn">
+				<fieldset class="dynamicMargin">
+					<legend>Tattoos<span class="help" point="h2"></span></legend> 
+					<textarea name="animalTattoos"></textarea>
+				</fieldset>
+			</div>
+			<fieldset class="dynamicMargin">
+				<legend>Animal Names<span class="help" point="h3"></span></legend> 
+				<textarea name="animalNames"></textarea>
+			</fieldset>
+			<div class="leftColumn">
+				<fieldset style="text-align: left">
+									</fieldset>
+			</div>
+			<div class="centerFlex">
+				<input type="submit" class="button" value="Search" name="eventSubmit_performAnimalSearch">
+			</div>
+		</div>
+	</form>
+</center>
+<!--  help divs -->
+<div id="h1" class="help-box-off">
+	<span class="c-title">Registration #'s </span>
+	<br/>
+	Enter a list of ASA animal numbers which may be seperated by a comma(,), space( ), carriage return(enter), or plus(+) 
+	<br/><br/>
+	To look up animals of other breeds, Start with country code USA, CAN, AUS etc, then the breed code (AN - Angus, CA - Chianina, MA - Maine Anjou, AR - Red Angus etc; then the registration number.  Ex:  USAAR0000000.
+</div>
+<div id="h2" class="help-box-off">
+	<span class="c-title">Tattoos</span>
+	<br/>
+	Enter a list of ASA animal tattoos which may be seperated by a comma(,),carriage return(enter), or plus(+).
+	<br/>
+	<span class="tip l-title">You cannot use spaces to separate tattoos</span>
+</div>
+<div id="h3" class="help-box-off">
+	<span class="c-title">Animal Names</span>
+	<br/>
+	'Contains' search. <span class="tip">Example: If you enter 'Lord' as an animal name, Results will include 'LORD BYRON' and 'LAND LORD'</span>
+	<br/>
+	<br/>
+	Enter a list of ASA animal names separated by a comma(,),carriage return(enter), or plus(+)
+	<br/>
+	<span class="tip l-title">You cannot use spaces to separate names</span>
+</div>
+<div id="h4" class="help-box-off">
+	<span class="c-title">AcctNbr</span>
+	<br/>
+	Limits the results returned from the 'Tattoos' search and 'Animal Names' search to the current owner.
+</div>
+								</div>
+								<footer id="footer">
+									<span>&copy; American Simmental Association - One Genetics Way, Bozeman, MT 59718 - 406.587.4531</span>
+								</footer>
+							</div>
+													</div>
+					</div>
+												</body>
+		</html>
+	
