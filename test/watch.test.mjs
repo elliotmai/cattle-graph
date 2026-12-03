@@ -93,3 +93,22 @@ test('reports carry counts only, never an animal', () => {
   const { brain } = watch(null, [board({ current: { association: 'SIMM', reg: '1', name: 'X' } })], T0);
   assert.equal(JSON.stringify(brain).includes('"reg"'), false);
 });
+
+test('a finished breed re-opened by the refresh is a refresh, never a phone alert', () => {
+  const s1 = watch(null, [board()], T0).state;
+  const fin = watch(s1, [board({ state: 'idle', pending: 0, done: 1000 })], T0 + 1000);
+  assert.equal(fin.notify.length, 1, 'the first finish pages');
+  const again = watch(fin.state, [board({ done: 1000, pending: 300 }, T0 + 2000)], T0 + 2000);
+  assert.equal(again.brain[0].event.type, 'crawl_refresh');
+  assert.equal(again.brain[0].node.attrs.refresh, true);
+  const done2 = watch(again.state, [board({ state: 'idle', pending: 0, done: 1012 }, T0 + 3000)], T0 + 3000);
+  assert.equal(done2.brain[0].event.type, 'crawl_refreshed');
+  assert.match(done2.brain[0].event.summary, /12 more read/);
+  assert.deepEqual(done2.notify, []);
+});
+
+test('a breed first seen finished is treated as finished before', () => {
+  const s1 = watch(null, [board({ state: 'idle', pending: 0 })], T0).state;
+  const r = watch(s1, [board({ pending: 50 }, T0 + 1000)], T0 + 1000);
+  assert.equal(r.brain[0].event.type, 'crawl_refresh');
+});

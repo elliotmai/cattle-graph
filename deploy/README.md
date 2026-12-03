@@ -100,14 +100,20 @@ sudo -u ubuntu .venv/bin/python crawl.py --association SIMM \
 ### Catching new registrations in finished breeds
 
 `deploy/refresh.py` re-opens a finished breed: it re-queues the parents of
-every animal born in the last three years (and those young animals), whose
+every animal born in the last `--years` (and those young animals), whose
 progeny tabs list any new calf, and for numeric registries the next 3,000
-numbers past the highest seen. `cattle-refresh.timer` runs it weekly for the
-breeds in `REFRESH_BREEDS` (in `/etc/cattle-graph.env`) and restarts their
-crawlers. Steers stay out: the crawler and the loader both skip them.
+numbers past the highest seen. `cattle-refresh.timer` runs it daily, with
+`REFRESH_YEARS` (default 1), for the breeds in `REFRESH_BREEDS` (in
+`/etc/cattle-graph.env`). The crawlers run with `--idle-wait 900`, so a
+finished one stays up, checks its frontier every 15 minutes and picks up
+whatever the refresh re-opened; it never exits into a systemd restart loop.
+Every breed in `REFRESH_BREEDS` needs its `crawl@` unit enabled. Steers stay
+out: the crawler and the loader both skip them. On the board and in Brain a
+breed that finished once and is re-checking shows as a refresh, and the phone
+only hears about a breed's first finish.
 
 ```bash
-echo 'REFRESH_BREEDS="MAINE SHORT"' | sudo tee -a /etc/cattle-graph.env
+echo 'REFRESH_BREEDS="MAINE SHORT CHIA"' | sudo tee -a /etc/cattle-graph.env
 sudo install -m 0644 deploy/cattle-refresh.{service,timer} /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now cattle-refresh.timer
 ./deploy/refresh.py MAINE SHORT --dry-run     # what a run would queue

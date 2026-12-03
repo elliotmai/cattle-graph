@@ -127,12 +127,23 @@ export function watch(prev, boards, nowMs) {
     };
 
     let event = null;
+    // A breed that has finished once and is crawling again is the daily
+    // refresh looking for new calves, not a new crawl: it gets its own words
+    // in Brain and never pages the phone.
+    const finishedDone = state === 'finished' ? n(b.done) : (was?.finishedDone ?? null);
+    const refreshing = finishedDone !== null && state === 'running';
+    node.attrs.refresh = refreshing;
     const changed = !was || was.state !== state;
     if (changed) {
       if (state === 'running') {
         event = was?.state === 'blocked' || was?.state === 'stale'
           ? { type: 'crawl_resumed', summary: `The ${name} crawl is running again (${fmt(b.done)} read, ${fmt(b.pending)} to go).`, next_owner: 'nothing', next_line: `${name} is crawling again.` }
-          : { type: 'crawl_start', summary: `The ${name} crawl started: ${fmt(b.done)} read, ${fmt(b.pending)} queued.` };
+          : refreshing
+            ? { type: 'crawl_refresh', summary: `Checking ${name} for new animals: ${fmt(b.pending)} re-queued.` }
+            : { type: 'crawl_start', summary: `The ${name} crawl started: ${fmt(b.done)} read, ${fmt(b.pending)} queued.` };
+      } else if (state === 'finished' && was?.finishedDone != null) {
+        const added = n(b.done) - was.finishedDone;
+        event = { type: 'crawl_refreshed', summary: `${name} re-check done: ${added > 0 ? `${fmt(added)} more read, ` : ''}${fmt(b.done)} in total.` };
       } else if (state === 'finished') {
         const busy = othersRunning(code);
         const line = busy.length ? `${busy.join(', ')} still crawling.` : 'The crawl box is ready for a new breed.';
@@ -171,9 +182,9 @@ export function watch(prev, boards, nowMs) {
     const nodeDue = !was?.nodeAt || now - was.nodeAt >= NODE_EVERY_SEC;
     if (event || changed || nodeDue) {
       brain.push({ repo: 'elliotmai/cattle-graph', node, ...(event ? { event } : {}) });
-      after[code] = { state, nodeAt: now, dailyAt };
+      after[code] = { state, nodeAt: now, dailyAt, finishedDone };
     } else {
-      after[code] = { ...was, state };
+      after[code] = { ...was, state, finishedDone };
     }
   }
 

@@ -53,6 +53,7 @@ ExecStart=/opt/cattle-graph/.venv/bin/python /opt/cattle-graph/crawl.py \
     --stay-in-association \
     --html-store /opt/cattle-graph/html \
     --delay ${CRAWL_DELAY} \
+    --idle-wait 900 \
     --user-agent "${CRAWL_UA}"
 
 # A blocked or rate-limited association should back off, not hot-loop.

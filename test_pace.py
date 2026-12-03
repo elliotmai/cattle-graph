@@ -25,7 +25,8 @@ def main() -> int:
     z.refused()
     assert z.delay == 1.0, z.delay           # a zero floor still backs off
     ns = crawl.build_parser().parse_args(["--association", "SIMM", "--status-name", "ANGUSHB",
-                                          "--min-delay", "1", "--max-delay", "30"])
+                                          "--min-delay", "1", "--max-delay", "30", "--idle-wait", "900"])
+    assert ns.idle_wait == 900, ns.idle_wait
     assert (ns.status_name, ns.min_delay, ns.max_delay) == ("ANGUSHB", 1.0, 30.0)
     print("pace ok")
     return 0
