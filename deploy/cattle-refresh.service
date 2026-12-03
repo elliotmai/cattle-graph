@@ -1,0 +1,25 @@
+# Re-opens finished breeds so newly registered calves get crawled.
+# Fired weekly by cattle-refresh.timer. See deploy/refresh.py.
+#
+# REFRESH_BREEDS in /etc/cattle-graph.env lists the breeds to re-open
+# (e.g. "MAINE SHORT"). Only finished breeds belong there: re-opening one
+# still crawling just moves its recent parents to the front of the queue.
+[Unit]
+Description=re-open finished cattle-graph breeds for new registrations
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/cattle-graph
+EnvironmentFile=/etc/cattle-graph.env
+ExecStart=/bin/bash -c 'exec /opt/cattle-graph/.venv/bin/python /opt/cattle-graph/deploy/refresh.py $REFRESH_BREEDS'
+# A finished crawler exits, restart-loops and lands in "failed"; clear that and
+# start it on the re-opened frontier. "+" runs these two as root.
+ExecStartPost=+/bin/bash -c 'for b in $REFRESH_BREEDS; do systemctl reset-failed crawl@$b; systemctl restart crawl@$b; done'
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=cattle-refresh
+PrivateTmp=yes

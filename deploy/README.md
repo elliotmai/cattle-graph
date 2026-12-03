@@ -97,6 +97,40 @@ sudo -u ubuntu .venv/bin/python crawl.py --association SIMM \
     --db frontier_SIMM.db --enumerate 3000000 4100000 --add-seeds-only
 ```
 
+### Catching new registrations in finished breeds
+
+`deploy/refresh.py` re-opens a finished breed: it re-queues the parents of
+every animal born in the last three years (and those young animals), whose
+progeny tabs list any new calf, and for numeric registries the next 3,000
+numbers past the highest seen. `cattle-refresh.timer` runs it weekly for the
+breeds in `REFRESH_BREEDS` (in `/etc/cattle-graph.env`) and restarts their
+crawlers. Steers stay out: the crawler and the loader both skip them.
+
+```bash
+echo 'REFRESH_BREEDS="MAINE SHORT"' | sudo tee -a /etc/cattle-graph.env
+sudo install -m 0644 deploy/cattle-refresh.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now cattle-refresh.timer
+./deploy/refresh.py MAINE SHORT --dry-run     # what a run would queue
+```
+
+### Angus, through herdbook
+
+angus.org blocks crawlers (an Imperva check), and we do not get around that.
+Herdbook.org carries every Angus animal that appears in a Simmental pedigree,
+under its own ASA number and with its pedigree, and finds it by its Angus
+number (`USAAN13054003`). `deploy/angus_seeds.py` lists every Angus number the
+crawled breeds cite, for the SIMM crawler to look up:
+
+```bash
+./deploy/angus_seeds.py > /tmp/angus_seeds.txt
+sudo -u ubuntu .venv/bin/python crawl.py --association SIMM \
+    --db frontier_SIMM.db --seeds-file /tmp/angus_seeds.txt --add-seeds-only
+```
+
+Each one found lands as a SIMM registration with an ANGUS cross-ref, so it
+merges onto the Angus node. Full Angus coverage still needs the American Angus
+Association's permission or a data export.
+
 ### Clearing the old cross-registry failures
 
 Before `--stay-in-association`, the crawlers queued the Angus and Simmental

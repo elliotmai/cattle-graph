@@ -108,6 +108,29 @@ def status_path(c):   return os.path.join(HERE, f"status_{c}.json")
 def log_path(n):      return os.path.join(HERE, f"crawl_{n}.log")
 
 
+_BREED_NAMES = {"GELB": "Gelbvieh", "RED": "Red Angus", "HERF": "Hereford",
+                "BRAH": "Brahman", "SGBI": "Santa Gertrudis", "BBU": "Beefmaster"}
+
+
+def discover_breeds():
+    """Add any breed that has a frontier or data file on disk to ASSOCIATIONS.
+
+    A breed started straight from the command line or a systemd unit gets its
+    card, its auto-load and its seed option without anyone editing the list
+    above; the list only supplies names and default seeds. Called on every
+    card refresh and load pass, so a new crawler shows up within a cycle.
+    """
+    known = {c for c, _, _ in ASSOCIATIONS}
+    for path in glob.glob(os.path.join(HERE, "frontier_*.db")) + \
+            glob.glob(os.path.join(HERE, "data_*.jsonl")):
+        m = re.match(r"(?:frontier|data)_([A-Z]+)\.(?:db|jsonl)$", os.path.basename(path))
+        if m and m.group(1) not in known:
+            code = m.group(1)
+            ASSOCIATIONS.append((code, _BREED_NAMES.get(code, code), ""))
+            known.add(code)
+    return ASSOCIATIONS
+
+
 def hidden():
     return {"creationflags": 0x08000000} if os.name == "nt" else {}
 
@@ -328,7 +351,7 @@ def incremental_delta(code):
 
 def crawl_cmd(code, seed):
     cmd = [sys.executable, os.path.join(HERE, "crawl.py"),
-           "--association", code, "--seed", seed,
+           "--association", code, *(["--seed", seed] if seed else []),
            "--out", data_path(code), "--db", frontier_path(code),
            "--status-file", status_path(code),
            "--reset-skipped", "--ignore-robots", "--skip-steers", "--delay", DELAY,
@@ -570,6 +593,7 @@ def load_deltas():
         return
     if load_state["running"]:
         return
+    discover_breeds()
     load_state.update(running=True, index=0, total=len(ASSOCIATIONS), done_msg="")
     total_new = 0
     had_error = False
@@ -695,6 +719,7 @@ def run_script(script, label):
 # ---------------- HTTP ----------------
 
 def build_status():
+    discover_breeds()
     update_distinct()
     cards = []
     for code, name, seed in ASSOCIATIONS:
@@ -755,7 +780,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/":
-            body = PAGE.encode()
+            options = "\n".join(f'      <option value="{c}">{n}</option>'
+                                for c, n, _ in discover_breeds())
+            body = PAGE.replace("<!--BREED_OPTIONS-->", options).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -904,10 +931,7 @@ PAGE = r"""<!DOCTYPE html>
   <div class="seedbar">
     <span class="lbl">Add seed to queue:</span>
     <select id="seed-assoc">
-      <option value="CHIA">Chianina</option>
-      <option value="MAINE">Maine-Anjou</option>
-      <option value="SHORT">Shorthorn</option>
-      <option value="ANGUS">Angus</option>
+<!--BREED_OPTIONS-->
     </select>
     <input id="seed-reg" placeholder="registration # (e.g. MA430053)"
            onkeydown="if(event.key==='Enter')addSeed()">
