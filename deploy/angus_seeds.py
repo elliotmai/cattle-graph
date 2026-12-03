@@ -13,13 +13,21 @@ Reads the data_*.jsonl files (no database needed) and prints one
 
     ./deploy/angus_seeds.py > /tmp/angus_seeds.txt
     sudo -u ubuntu .venv/bin/python crawl.py --association SIMM \\
-        --db frontier_SIMM.db --seeds-file /tmp/angus_seeds.txt --add-seeds-only
+        --db frontier_ANGUSHB.db --seeds-file /tmp/angus_seeds.txt --add-seeds-only
+
+Or queue them straight into the Angus lane's frontier, skipping numbers it
+already has. cattle-refresh runs this daily, so every Angus animal any breed's
+pedigree cites -- including the parents of Angus animals herdbook returns --
+joins the lane as the other crawls find it:
+
+    ./deploy/angus_seeds.py --queue frontier_ANGUSHB.db
 """
 from __future__ import annotations
 
 import glob
 import json
 import os
+import sqlite3
 import sys
 
 APP_DIR = os.environ.get("APP_DIR", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -53,6 +61,21 @@ def main() -> int:
                     reg = str(reg or "").strip()
                     if reg.isdigit():
                         seen.add(reg)
+    if len(sys.argv) == 3 and sys.argv[1] == "--queue":
+        db = sys.argv[2] if os.path.isabs(sys.argv[2]) else os.path.join(APP_DIR, sys.argv[2])
+        if not os.path.exists(db):
+            raise SystemExit(f"{db}: no such frontier")
+        con = sqlite3.connect(db, timeout=60)
+        with con:
+            before = con.total_changes
+            con.executemany(
+                "INSERT OR IGNORE INTO queue (association, reg_number, depth, discovered_from, updated_at) "
+                "VALUES ('SIMM', ?, 0, 'angus-seeds', datetime('now'))",
+                [(f"USAAN{reg}",) for reg in seen])
+            added = con.total_changes - before
+        con.close()
+        print(f"{len(seen)} Angus numbers cited, {added} new to the lane", file=sys.stderr)
+        return 0
     for reg in sorted(seen, key=int):
         print(f"SIMM:USAAN{reg}")
     print(f"{len(seen)} Angus numbers", file=sys.stderr)
