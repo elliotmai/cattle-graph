@@ -62,6 +62,7 @@ anything else goes in `attributes` so nothing is ever dropped):
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import re
 import sys
@@ -456,8 +457,11 @@ class Loader:
         return uid
 
     def load_all(self, records: list[dict]) -> None:
+        done = getattr(self.backend, "record_done", None)
         for rec in records:
             self.ingest(rec)
+            if done:
+                done()
 
 
 # --------------------------------------------------------------------------
@@ -761,6 +765,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Load cattle records into the graph.")
     ap.add_argument("records", help="Path to JSON file (list of records).")
     ap.add_argument("--neo4j", action="store_true", help="Write to a live Neo4j DB.")
+    ap.add_argument("--postgres", action="store_true",
+                    help="Write to the Hive Supabase catalog schema. The URL comes from "
+                         "CATALOG_DATABASE_URL, never the command line.")
     ap.add_argument("--uri", default="bolt://localhost:7687")
     ap.add_argument("--user", default="neo4j")
     ap.add_argument("--password", default="neo4j")
@@ -773,10 +780,16 @@ def main(argv=None):
 
     records = load_records(args.records)
 
-    backend: GraphBackend = (
-        Neo4jBackend(args.uri, args.user, args.password, insecure=args.insecure) if args.neo4j
-        else InMemoryBackend()
-    )
+    if args.postgres:
+        url = os.environ.get("CATALOG_DATABASE_URL")
+        if not url:
+            ap.error("--postgres needs CATALOG_DATABASE_URL in the environment")
+        from pg_backend import PostgresBackend
+        backend: GraphBackend = PostgresBackend(url)
+    elif args.neo4j:
+        backend = Neo4jBackend(args.uri, args.user, args.password, insecure=args.insecure)
+    else:
+        backend = InMemoryBackend()
     loader = Loader(backend, skip_steers=args.skip_steers)
     loader.load_all(records)
 

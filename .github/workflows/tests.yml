@@ -48,6 +48,18 @@ jobs:
   python:
     name: python
     runs-on: ubuntu-latest
+    # A throwaway Postgres for test_pg_backend.py, which builds the catalog
+    # schema from deploy/catalog.sql and checks the Postgres loader lands the
+    # same catalog the in-memory one does.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: cattle_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v6
 
@@ -83,3 +95,9 @@ jobs:
       - name: test_ip_pins.py
         if: '!cancelled()'
         run: python3 test_ip_pins.py
+
+      - name: test_pg_backend.py
+        if: '!cancelled()'
+        env:
+          CATALOG_TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/cattle_test
+        run: python3 test_pg_backend.py
