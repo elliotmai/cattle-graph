@@ -109,7 +109,8 @@ def log_path(n):      return os.path.join(HERE, f"crawl_{n}.log")
 
 
 _BREED_NAMES = {"GELB": "Gelbvieh", "RED": "Red Angus", "HERF": "Hereford",
-                "BRAH": "Brahman", "SGBI": "Santa Gertrudis", "BBU": "Beefmaster"}
+                "BRAH": "Brahman", "SGBI": "Santa Gertrudis", "BBU": "Beefmaster",
+                "ANGUSHB": "Angus (via herdbook)"}
 
 
 def discover_breeds():

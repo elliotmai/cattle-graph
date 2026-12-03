@@ -42,6 +42,7 @@ import logging
 import os
 import sqlite3
 import sys
+import random
 import time
 from datetime import datetime, timezone
 
@@ -74,6 +75,43 @@ def _summarize(assoc: str, reg: str, record: dict) -> dict:
         "defects": [{"code": d.get("code"), "status": d.get("status")}
                     for d in (record.get("defects") or [])],
     }
+
+
+class Pace:
+    """The wait between requests, adjusted to what the registry will take.
+
+    A fixed delay is either too slow for a quiet site or too fast for a busy
+    one, and herdbook.org answers "too many requests" (429) when it is busy.
+    So the wait doubles on every refusal and eases back by 15% after each run
+    of clean requests, never below the configured floor or above the ceiling.
+    Additive in neither direction, so it settles near the fastest pace the
+    site tolerates instead of oscillating around it.
+    """
+
+    def __init__(self, floor: float, ceiling: float = 60.0, ease_after: int = 20):
+        self.floor = max(0.0, floor)
+        self.ceiling = max(self.floor, ceiling)
+        self.ease_after = ease_after
+        self.delay = self.floor
+        self._clean = 0
+
+    def ok(self) -> None:
+        self._clean += 1
+        if self._clean >= self.ease_after and self.delay > self.floor:
+            self.delay = max(self.floor, round(self.delay * 0.85, 2))
+            self._clean = 0
+            log.info("Pace: easing to %.2fs between requests.", self.delay)
+
+    def refused(self) -> None:
+        self._clean = 0
+        before = self.delay
+        self.delay = min(self.ceiling, max(self.delay * 2, self.floor + 1.0))
+        if self.delay != before:
+            log.info("Pace: slowing to %.2fs between requests.", self.delay)
+
+    def sleep(self) -> None:
+        # A little jitter so two lanes on one site do not fall into step.
+        time.sleep(self.delay * random.uniform(0.9, 1.1))
 
 
 def write_status(path, association, state, current, counts, processed, start_ts):
@@ -361,9 +399,14 @@ def run(args) -> int:
         html_store = HtmlStore(args.html_store)
         log.info("Archiving raw pages to %s (gzipped).", args.html_store)
 
-    status_assoc = (args.association or "").upper() or "MIXED"
+    crawl_assoc = (args.association or "").upper() or "MIXED"
+    # The name the board shows: a second lane on one registry (Angus lookups
+    # on herdbook) needs its own card rather than overwriting the breed's.
+    status_assoc = (args.status_name or crawl_assoc).upper()
+    pace = Pace(args.delay if args.min_delay is None else args.min_delay, args.max_delay)
+    pace.delay = max(pace.floor, args.delay)
     # None means "crawl whatever the frontier holds" -- the original behavior.
-    scope = status_assoc if (args.stay_in_association and args.association) else None
+    scope = crawl_assoc if (args.stay_in_association and args.association) else None
     if args.stay_in_association and not args.association:
         log.warning("--stay-in-association needs --association; crawling unscoped.")
     if scope:
@@ -428,6 +471,7 @@ def run(args) -> int:
                 frontier.mark_done(assoc, reg)
                 processed += 1
                 blocked = 0      # a success clears the streak
+                pace.ok()
                 if not is_steer:
                     last_current = _summarize(assoc, reg, record)
                 write_status(args.status_file, status_assoc, "running", last_current,
@@ -440,6 +484,7 @@ def run(args) -> int:
                 # problem, and burning its attempts would quietly turn a block
                 # into a frontier full of dead rows. It stays pending.
                 blocked += 1
+                pace.refused()
                 wait = e.retry_after if e.retry_after is not None else min(30 * blocked, 300)
                 log.warning("Refused (%s) on %s:%s -- %d in a row", e.status, assoc, reg, blocked)
                 if blocked >= args.max_blocked:
@@ -463,7 +508,7 @@ def run(args) -> int:
                 log.warning("Failed %s:%s -> %s", assoc, reg, e)
                 frontier.mark_failed(assoc, reg, str(e), args.max_attempts)
 
-            time.sleep(args.delay)
+            pace.sleep()
             if args.limit and processed >= args.limit:
                 log.info("Hit --limit %d; stopping (frontier preserved for resume).", args.limit)
                 break
@@ -507,7 +552,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p.add_argument("--max-depth", type=int, default=None, help="Limit recursion depth (default: unlimited).")
     p.add_argument("--limit", type=int, default=None, help="Stop after N animals (frontier preserved).")
-    p.add_argument("--delay", type=float, default=2.0, help="Seconds between requests (be polite).")
+    p.add_argument("--delay", type=float, default=2.0,
+                   help="Starting seconds between requests (be polite). The wait then adapts: "
+                        "it doubles on each refusal and eases back after clean runs.")
+    p.add_argument("--min-delay", type=float, default=None,
+                   help="Fastest the adaptive pace may go (default: --delay).")
+    p.add_argument("--max-delay", type=float, default=60.0,
+                   help="Slowest the adaptive pace may go (default 60s).")
+    p.add_argument("--status-name", default=None,
+                   help="Name this crawler's status card (default: --association). For a second "
+                        "lane on one registry, e.g. --status-name ANGUSHB for the Angus lookups.")
     p.add_argument("--timeout", type=int, default=30)
     p.add_argument("--max-attempts", type=int, default=3, help="Retries before marking failed.")
     p.add_argument("--max-blocked", type=int, default=5,
