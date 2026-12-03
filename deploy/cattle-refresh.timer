@@ -1,10 +1,11 @@
-# Weekly: new registrations trickle in, and re-reading recent parents'
-# progeny is a few thousand requests per breed, not a re-crawl.
+# Daily: new registrations trickle in, and re-reading the past year's parents'
+# progeny is a few thousand requests per breed, not a re-crawl. The crawlers
+# stay up between runs (--idle-wait) and drain whatever this re-opens.
 [Unit]
-Description=re-open finished cattle-graph breeds weekly
+Description=re-open finished cattle-graph breeds daily
 
 [Timer]
-OnCalendar=Sun 03:30
+OnCalendar=*-*-* 03:30
 RandomizedDelaySec=30m
 Persistent=true
 

@@ -422,8 +422,17 @@ def run(args) -> int:
         while True:
             row = frontier.next_pending()
             if row is None:
-                log.info("Frontier empty — done.")
-                break
+                if not args.idle_wait:
+                    log.info("Frontier empty — done.")
+                    break
+                # Stay up and look again later: the daily refresh (and anyone
+                # adding seeds) re-opens finished breeds, and a crawler that
+                # exits instead would restart-loop under systemd until it
+                # tripped the start limit and sat in "failed".
+                write_status(args.status_file, status_assoc, "idle", last_current,
+                             frontier.counts(), processed, start_ts)
+                time.sleep(args.idle_wait)
+                continue
             assoc, reg, depth = row
 
             if args.max_depth is not None and depth > args.max_depth:
@@ -559,6 +568,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Fastest the adaptive pace may go (default: --delay).")
     p.add_argument("--max-delay", type=float, default=60.0,
                    help="Slowest the adaptive pace may go (default 60s).")
+    p.add_argument("--idle-wait", type=int, default=0,
+                   help="When the frontier is empty, wait this many seconds and look again instead "
+                        "of exiting (0, the default, exits). For always-on crawlers that the daily "
+                        "refresh re-opens.")
     p.add_argument("--status-name", default=None,
                    help="Name this crawler's status card (default: --association). For a second "
                         "lane on one registry, e.g. --status-name ANGUSHB for the Angus lookups.")

@@ -1,5 +1,5 @@
 # Re-opens finished breeds so newly registered calves get crawled.
-# Fired weekly by cattle-refresh.timer. See deploy/refresh.py.
+# Fired daily by cattle-refresh.timer. See deploy/refresh.py.
 #
 # REFRESH_BREEDS in /etc/cattle-graph.env lists the breeds to re-open
 # (e.g. "MAINE SHORT"). Only finished breeds belong there: re-opening one
@@ -14,10 +14,15 @@ User=ubuntu
 Group=ubuntu
 WorkingDirectory=/opt/cattle-graph
 EnvironmentFile=/etc/cattle-graph.env
-ExecStart=/bin/bash -c 'exec /opt/cattle-graph/.venv/bin/python /opt/cattle-graph/deploy/refresh.py $REFRESH_BREEDS'
-# A finished crawler exits, restart-loops and lands in "failed"; clear that and
-# start it on the re-opened frontier. "+" runs these two as root.
-ExecStartPost=+/bin/bash -c 'for b in $REFRESH_BREEDS; do systemctl reset-failed crawl@$b; systemctl restart crawl@$b; done'
+# REFRESH_YEARS (default 1) is how far back "recent" reaches. A daily run with
+# one year re-reads the parents that are actually calving now; a full
+# three-year sweep is ~60k animals across Maine-Anjou and Shorthorn, more than
+# a day of polite crawling.
+ExecStart=/bin/bash -c 'exec /opt/cattle-graph/.venv/bin/python /opt/cattle-graph/deploy/refresh.py --years "${REFRESH_YEARS:-1}" $REFRESH_BREEDS'
+# Crawlers run with --idle-wait, so they stay up and pick the re-opened rows up
+# on their own. This only revives one that was stopped or failed. "+" runs it
+# as root; start is a no-op for a crawler already running.
+ExecStartPost=+/bin/bash -c 'for b in $REFRESH_BREEDS; do systemctl reset-failed crawl@$b; systemctl start crawl@$b; done'
 
 StandardOutput=journal
 StandardError=journal
