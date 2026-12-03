@@ -76,6 +76,10 @@ ASSOCIATIONS = [
     ("MAINE", "Maine-Anjou", "402303"),
     ("SHORT", "Shorthorn",   "3790685"),
     ("ANGUS", "Angus",       "13054003"),
+    # Added 2026-12-03. Seeds are public trait-leader / sire-directory bulls;
+    # both parse with the DigitalBeef adapter unchanged.
+    ("LIMI",  "Limousin",    "NPM2158196"),
+    ("BRAUN", "Braunvieh",   "OB99386"),
 ]
 CONTACT = os.environ.get("CRAWL_CONTACT", "eli.mai12932@gmail.com")
 DELAY = os.environ.get("CRAWL_DELAY", "1.5")
@@ -409,33 +413,84 @@ def write_neo_snapshot():
         pass
 
 
+# The cheap counts run every cycle; the whole-graph scans (multi-registry
+# animals, duplicate-name groups, defect tallies, per-association totals) run
+# every NEO_HEAVY_EVERY seconds. Those scans take 5-15s each on the 1.4M-animal
+# graph, and running them back to back every 8s kept Aura busy around the clock
+# for figures that move a few times a day.
+NEO_CHEAP = ("animals", "registrations")
+NEO_HEAVY_EVERY = int(os.environ.get("NEO_HEAVY_EVERY", "600"))
+# A query that runs past this is cancelled on the server rather than left to
+# pile up behind the next cycle's copy of itself.
+NEO_QUERY_TIMEOUT = float(os.environ.get("NEO_QUERY_TIMEOUT", "120"))
+
+
+def _neo_run(s, q):
+    from neo4j import Query
+    return s.run(Query(q, timeout=NEO_QUERY_TIMEOUT))
+
+
+def _neo_heavy(s):
+    """Run the whole-graph scans one at a time and return what failed.
+
+    One failing scan keeps its last value and is named in the note. It used to
+    abort the whole refresh and mark the graph unreachable, which raised the
+    board's 'Neo4j is not answering' banner while Neo4j answered everything
+    else fine.
+    """
+    failures = []
+
+    def attempt(name, fn):
+        try:
+            fn()
+        except Exception as e:
+            failures.append(f"{name}: {str(e).splitlines()[0][:80]}")
+
+    for k, q in NEO_QUERIES.items():
+        if k not in NEO_CHEAP:
+            attempt(k, lambda k=k, q=q: neo_stats.__setitem__(k, _neo_run(s, q).single()["n"]))
+
+    def defects():
+        dist = {}
+        for row in _neo_run(s, "MATCH (:Animal)-[t:TESTED]->(:Defect) "
+                               "RETURN t.status AS st, count(*) AS n"):
+            dist[row["st"] or "Unknown"] = row["n"]
+        neo_stats["defects"] = dist
+
+    def by_assoc():
+        # real (non-stub) registrations per association = local records
+        # actually present in the graph. This is the ground truth for
+        # "how much of my crawled data is written".
+        by = {}
+        for row in _neo_run(s,
+                "MATCH (an:Animal)-[:HAS_REGISTRATION]->(r:Registration) "
+                "WHERE coalesce(r.stub,false)=false AND coalesce(an.sex,'') <> 'S' "
+                "RETURN r.association AS assoc, count(r) AS n"):
+            if row["assoc"]:
+                by[row["assoc"]] = row["n"]
+        neo_stats["by_assoc"] = by
+
+    attempt("defects", defects)
+    attempt("by_assoc", by_assoc)
+    return failures
+
+
 def neo_refresh_loop():
+    last_heavy = 0.0
+    heavy_note = ""
     while True:
         uri, user, pw = neo4j_env()
         if uri:
             try:
                 drv = get_driver()
                 with drv.session() as s:
-                    for k, q in NEO_QUERIES.items():
-                        neo_stats[k] = s.run(q).single()["n"]
-                    dist = {}
-                    for row in s.run("MATCH (:Animal)-[t:TESTED]->(:Defect) "
-                                     "RETURN t.status AS st, count(*) AS n"):
-                        dist[row["st"] or "Unknown"] = row["n"]
-                    neo_stats["defects"] = dist
-                    # real (non-stub) registrations per association = local records
-                    # actually present in the graph. This is the ground truth for
-                    # "how much of my crawled data is written".
-                    by = {}
-                    for row in s.run(
-                            "MATCH (an:Animal)-[:HAS_REGISTRATION]->(r:Registration) "
-                            "WHERE coalesce(r.stub,false)=false AND coalesce(an.sex,'') <> 'S' "
-                            "RETURN r.association AS assoc, count(r) AS n"):
-                        if row["assoc"]:
-                            by[row["assoc"]] = row["n"]
-                    neo_stats["by_assoc"] = by
+                    for k in NEO_CHEAP:
+                        neo_stats[k] = _neo_run(s, NEO_QUERIES[k]).single()["n"]
+                    if time.time() - last_heavy >= NEO_HEAVY_EVERY:
+                        heavy_note = "; ".join(_neo_heavy(s))
+                        last_heavy = time.time()
                 neo_stats["ok"] = True
-                neo_stats["note"] = ""
+                neo_stats["note"] = heavy_note[:140]
             except Exception as e:
                 neo_stats["ok"] = False
                 neo_stats["note"] = str(e).splitlines()[0][:140]

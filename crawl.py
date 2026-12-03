@@ -226,17 +226,24 @@ class Frontier:
         return cur.rowcount
 
     def park_foreign(self, association: str) -> int:
-        """Mark every pending animal from another association as skipped.
+        """Mark every pending or failed animal from another association as skipped.
 
         A pedigree cites registrations in other registries, and DigitalBeef
         serves ten of them, so following those neighbors walks the crawler out
         of the breed it was started for and into the next one. Parked rather
         than deleted: --reset-skipped puts them all back if the scope is ever
         widened again.
+
+        Failed rows are parked too. Before --stay-in-association existed, a
+        crawl queued the Angus and Simmental numbers its pedigrees cite; Angus
+        sits behind a JS challenge and Simmental is not on DigitalBeef at all,
+        so every one of them failed three times and has shown as a failure on
+        the board ever since -- for an animal that was never this crawl's to
+        fetch.
         """
         cur = self.conn.execute(
             "UPDATE queue SET status='skipped', updated_at=? "
-            "WHERE status='pending' AND association <> ?",
+            "WHERE status IN ('pending','failed') AND association <> ?",
             (self._now(), association.upper()))
         self.conn.commit()
         return cur.rowcount
@@ -319,7 +326,7 @@ def run(args) -> int:
         if not args.association:
             raise SystemExit("--skip-foreign requires --association.")
         n = frontier.park_foreign(args.association)
-        log.info("Parked %d pending item(s) from other associations.", n)
+        log.info("Parked %d pending/failed item(s) from other associations.", n)
 
     if args.add_seeds_only:
         log.info("Seeds queued. Frontier: %s", frontier.counts())

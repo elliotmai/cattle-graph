@@ -62,13 +62,17 @@ SUBDOMAIN_BY_CODE = {
     "CHIA": "chianina",
     "SHORT": "shorthorn",
     "GELB": "gelbvieh",
-    "SIMM": "simmental",
-    "RED": "redangus",
-    "HERF": "hereford",
-    "SALERS": "salers",
     "LIMI": "limousin",
     "BRAUN": "braunvieh",
+    "BRAH": "brahman",
+    "SGBI": "santagertrudis",
+    "BBU": "beefmaster",
 }
+# Simmental, Red Angus, Hereford and Salers are NOT on DigitalBeef: their
+# subdomains redirect to www.digitalbeef.com and an animal URL there 404s
+# (checked 2026-12-03). Mapping them made every cited Simmental number a
+# three-attempt failure. Their numbers still reach the graph as stub
+# registrations through cross_refs; they just are not fetched.
 CODE_BY_SUBDOMAIN = {v: k for k, v in SUBDOMAIN_BY_CODE.items()}
 
 # Full association names as printed in the cross-registration block.
