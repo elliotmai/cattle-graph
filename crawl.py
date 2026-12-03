@@ -47,6 +47,7 @@ from datetime import datetime, timezone
 
 import digitalbeef as db
 import angus
+import simmental
 from loader import norm_defect_status
 
 log = logging.getLogger("crawl")
@@ -106,12 +107,18 @@ def write_status(path, association, state, current, counts, processed, start_ts)
 
 def scrape_dispatch(assoc, reg, session, args, html_store=None):
     """Route to the right platform adapter and return (url, record, neighbors).
-    ANGUS uses the angus.org adapter; everything else is DigitalBeef."""
+    ANGUS uses the angus.org adapter, SIMM the herdbook.org one; everything
+    else is DigitalBeef."""
     if assoc.upper() == "ANGUS":
         url = angus.representative_url(reg)
         record, neighbors = angus.scrape_animal(
             reg, session, timeout=args.timeout, save_html_dir=args.save_html)
         return url, record, neighbors
+    if assoc.upper() == simmental.ASSOC:
+        record, neighbors = simmental.scrape_animal(
+            reg, session, timeout=args.timeout, save_html_dir=args.save_html,
+            html_store=html_store)
+        return record["source_url"], record, neighbors
     url = db.animal_url(assoc, reg)
     record, neighbors = db.scrape_animal(
         assoc, reg, session,
@@ -387,6 +394,7 @@ def run(args) -> int:
                 continue
 
             url = (angus.representative_url(reg) if assoc.upper() == "ANGUS"
+                   else simmental.representative_url(reg) if assoc.upper() == simmental.ASSOC
                    else db.animal_url(assoc, reg))
             if robots and not robots.allowed(url):
                 log.warning("robots.txt disallows %s — skipping.", url)

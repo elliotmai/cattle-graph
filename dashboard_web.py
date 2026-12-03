@@ -80,6 +80,9 @@ ASSOCIATIONS = [
     # both parse with the DigitalBeef adapter unchanged.
     ("LIMI",  "Limousin",    "NPM2158196"),
     ("BRAUN", "Braunvieh",   "OB99386"),
+    # herdbook.org, not DigitalBeef (simmental.py). Ancestors only from a seed;
+    # ASA numbers are sequential, so --enumerate fills in the rest.
+    ("SIMM",  "Simmental",   "3561070"),
 ]
 CONTACT = os.environ.get("CRAWL_CONTACT", "eli.mai12932@gmail.com")
 DELAY = os.environ.get("CRAWL_DELAY", "1.5")
