@@ -64,6 +64,10 @@ CREATE INDEX animal_dob    IF NOT EXISTS FOR (a:Animal) ON (a.dob);
 // every such lookup scans ALL animals (the main write-speed killer as the graph grows).
 CREATE INDEX animal_name_norm IF NOT EXISTS FOR (a:Animal) ON (a.name_norm);
 CREATE INDEX animal_namenorm_dob IF NOT EXISTS FOR (a:Animal) ON (a.name_norm, a.dob);
+// GalaxyFarm finds a bull by part of his name (a straw labelled "Montego Bay"
+// is "ZNT MONTEGO BAY 901W" here). A range index can't answer CONTAINS without
+// reading every entry; a text index answers it directly.
+CREATE TEXT INDEX animal_name_norm_text IF NOT EXISTS FOR (a:Animal) ON (a.name_norm);
 CREATE INDEX animal_tattoo IF NOT EXISTS FOR (a:Animal) ON (a.tattoo);
 CREATE INDEX animal_color  IF NOT EXISTS FOR (a:Animal) ON (a.color);
 CREATE INDEX animal_horn   IF NOT EXISTS FOR (a:Animal) ON (a.horn_status);
