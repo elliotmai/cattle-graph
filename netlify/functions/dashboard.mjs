@@ -62,7 +62,7 @@ const BREED_NAMES = {
   CHIA: 'Chianina', MAINE: 'Maine-Anjou', SHORT: 'Shorthorn', SIMM: 'Simmental',
   LIMI: 'Limousin', BRAUN: 'Braunvieh', GELB: 'Gelbvieh', ANGUS: 'Angus',
   RED: 'Red Angus', HERF: 'Hereford', BRAH: 'Brahman', SGBI: 'Santa Gertrudis',
-  BBU: 'Beefmaster', SALERS: 'Salers',
+  BBU: 'Beefmaster', SALERS: 'Salers', ANGUSHB: 'Angus (via herdbook)',
 };
 export const breedName = (code) => BREED_NAMES[String(code).toUpperCase()] ?? String(code);
 

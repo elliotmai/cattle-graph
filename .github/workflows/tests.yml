@@ -80,6 +80,10 @@ jobs:
         if: '!cancelled()'
         run: python3 test_parsers.py
 
+      - name: test_pace.py
+        if: '!cancelled()'
+        run: python3 test_pace.py
+
       - name: test_ip_pins.py
         if: '!cancelled()'
         run: python3 test_ip_pins.py

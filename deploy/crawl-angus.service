@@ -1,0 +1,68 @@
+# The Angus lookups on herdbook.org, as a second lane beside crawl@SIMM.
+#
+# herdbook carries every Angus animal that appears in a Simmental pedigree,
+# looked up by its Angus number ("SIMM:USAAN13054003"). deploy/angus_seeds.py
+# lists them. They get their own frontier and their own status card (ANGUSHB)
+# so they run alongside the Simmental crawl instead of waiting behind 150,000
+# Simmental numbers.
+#
+# --max-depth 0: look up exactly the seeded Angus numbers and follow nothing.
+# Their parents are Simmental-registered numbers, which crawl@SIMM already
+# reads; following them here would crawl Simmental twice.
+#
+# Both lanes hit one site, so both use the adaptive pace (crawl.py Pace): each
+# slows on its own 429s, which together keeps the combined rate where the site
+# is happy. This lane starts slower than crawl@SIMM and never goes below 3s.
+#
+# Setup, once:
+#   ./deploy/angus_seeds.py > /tmp/angus_seeds.txt
+#   .venv/bin/python crawl.py --association SIMM --db frontier_ANGUSHB.db \
+#       --seeds-file /tmp/angus_seeds.txt --add-seeds-only
+#   sudo cp deploy/crawl-angus.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now crawl-angus
+
+[Unit]
+Description=cattle-graph Angus lookups on herdbook (ANGUSHB)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/cattle-graph
+EnvironmentFile=/etc/cattle-graph.env
+ExecStart=/opt/cattle-graph/.venv/bin/python /opt/cattle-graph/crawl.py \
+    --association SIMM \
+    --status-name ANGUSHB \
+    --out /opt/cattle-graph/data_ANGUSHB.jsonl \
+    --db /opt/cattle-graph/frontier_ANGUSHB.db \
+    --status-file /opt/cattle-graph/status_ANGUSHB.json \
+    --ignore-robots \
+    --skip-steers \
+    --no-epds \
+    --max-depth 0 \
+    --html-store /opt/cattle-graph/html \
+    --delay 4 \
+    --min-delay 3 \
+    --user-agent "${CRAWL_UA}"
+
+Restart=always
+RestartSec=60
+RestartPreventExitStatus=75
+Nice=5
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=crawl-ANGUSHB
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/cattle-graph
+
+[Install]
+WantedBy=multi-user.target

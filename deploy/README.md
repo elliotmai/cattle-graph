@@ -182,6 +182,19 @@ Compare `registrations` to `crawled` for the standing total, but expect it to
 run lower — the loader passes `--skip-steers`, so some crawled records are
 deliberately never loaded.
 
+### Adaptive pace and the Angus lane
+
+`--delay` is now only the starting wait. The crawler doubles it on each
+refusal (429/403) and eases it back 15% after every 20 clean animals, never
+below `--min-delay` (default: `--delay`) or above `--max-delay` (60s). So a
+busy registry gets left alone and a quiet one gets crawled at full speed,
+without anyone retuning `CRAWL_DELAY`.
+
+The Angus lookups on herdbook run as their own lane, `crawl-angus.service`
+(status card ANGUSHB), beside `crawl@SIMM`, instead of queuing behind 150,000
+Simmental numbers. Setup steps are in the unit file. Both lanes pace
+themselves off their own 429s, which keeps the combined rate polite.
+
 ## Deliberate choices
 
 - **No `-v`** in the unit. That flag produced ~16 MB of log per crawler per
