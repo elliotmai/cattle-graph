@@ -54,6 +54,19 @@ export default async (request) => {
 };
 
 /**
+ * A readable name for an association code. Breeds are whatever the box
+ * publishes -- a new crawler shows up as a new card with no change here --
+ * and a code missing from this list is shown as the code itself.
+ */
+const BREED_NAMES = {
+  CHIA: 'Chianina', MAINE: 'Maine-Anjou', SHORT: 'Shorthorn', SIMM: 'Simmental',
+  LIMI: 'Limousin', BRAUN: 'Braunvieh', GELB: 'Gelbvieh', ANGUS: 'Angus',
+  RED: 'Red Angus', HERF: 'Hereford', BRAH: 'Brahman', SGBI: 'Santa Gertrudis',
+  BBU: 'Beefmaster', SALERS: 'Salers',
+};
+export const breedName = (code) => BREED_NAMES[String(code).toUpperCase()] ?? String(code);
+
+/**
  * One board per association, newest publisher wins if two ever report the
  * same one. Staleness is computed here rather than in the page, because a
  * board that has stopped moving is the single thing this page exists to
@@ -273,7 +286,7 @@ function card(b) {
   return `
     <article class="panel card is-${st.key}">
       <header class="card-head">
-        <h2>${esc(b.association)}</h2>
+        <h2>${esc(breedName(b.association))}</h2>
         <span class="status"><i class="dot" aria-hidden="true"></i>${st.label}</span>
       </header>
 

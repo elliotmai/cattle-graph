@@ -1,0 +1,12 @@
+# Weekly: new registrations trickle in, and re-reading recent parents'
+# progeny is a few thousand requests per breed, not a re-crawl.
+[Unit]
+Description=re-open finished cattle-graph breeds weekly
+
+[Timer]
+OnCalendar=Sun 03:30
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

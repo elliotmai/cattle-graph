@@ -126,7 +126,10 @@ def fetch_animal(reg: str, session: requests.Session, timeout: int = 30) -> tupl
     """Return (url, individual_html, genetic_html) for one ASA number."""
     reg = str(reg).strip()
     if "JSESSIONID" not in session.cookies:
-        _check(session.get(representative_url(reg), timeout=timeout))
+        # /animal/<n> only exists for ASA numbers; the search form sets the
+        # same session cookie for anything else.
+        first = representative_url(reg) if reg.isdigit() else SEARCH_REFERER
+        _check(session.get(first, timeout=timeout))
     resp = _check(session.post(
         SEARCH_URL,
         data={"animalNumbers": reg, "animalTattoos": "", "animalNames": "",
@@ -143,17 +146,39 @@ def fetch_animal(reg: str, session: requests.Session, timeout: int = 30) -> tupl
         html = resp.text
     if "ASA #" not in html:
         raise AnimalNotFound(f"{ASSOC}:{reg} — no identity block on the page")
-    gen = _check(session.get(genetic_url(reg), headers={"Referer": resp.url},
+    # A foreign lookup ("USAAN13054003") lands on the animal's ASA number; the
+    # genetic page is keyed by that, not by what was searched.
+    m = re.search(r"ASA #</strong>:\s*<a[^>]*>\s*(\d+)", html)
+    asa = m.group(1) if m else reg
+    gen = _check(session.get(genetic_url(asa), headers={"Referer": resp.url},
                              timeout=timeout)).text
     return resp.url, html, gen
 
 
+def foreign_key(assoc: str, reg: str) -> Optional[str]:
+    """The herdbook lookup for another breed's number: ANGUS 13054003 ->
+    'USAAN13054003'. Herdbook carries every outside animal that appears in a
+    Simmental pedigree -- the Angus AI sires behind SimAngus above all -- with
+    its own pedigree, so this is a permitted way to fill Angus in while
+    angus.org itself stays closed to crawlers."""
+    for code, a in BREED_TO_ASSOC.items():
+        if a == assoc.upper() and a != ASSOC:
+            return f"USA{code}{reg}"
+    return None
+
+
 def _display_link_for(html: str, reg: str) -> Optional[str]:
     soup = BeautifulSoup(html, "html.parser")
+    links = []
     for a in soup.find_all("a", href=True):
-        if re.search(rf"animalNumbers?={re.escape(reg)}\b", a["href"]):
-            href = a["href"]
-            return href if href.startswith("http") else BASE + href
+        href = a["href"] if a["href"].startswith("http") else BASE + a["href"]
+        if re.search(rf"animalNumbers?={re.escape(reg)}\b", href):
+            return href
+        if "eventSubmit_displayAnimal" in href or re.search(r"/animal/\d+", href):
+            links.append(href)
+    # A foreign-number search lists the one animal under its ASA number.
+    if not reg.isdigit() and len(set(links)) == 1:
+        return links[0]
     return None
 
 
@@ -428,4 +453,10 @@ def scrape_animal(reg: str, session: requests.Session, timeout: int = 30,
             with open(os.path.join(save_html_dir, f"{ASSOC}_{reg}_{kind}.html"),
                       "w", encoding="utf-8") as f:
                 f.write(body)
-    return parse_animal(html, gen, reg, url)
+    record, neighbors = parse_animal(html, gen, reg, url)
+    # Looked up by another breed's number: the page does not always repeat it,
+    # but the lookup itself proves the link.
+    ref = _alt_ref(f"{reg[:5]} - {reg[5:]}") if not str(reg).isdigit() else None
+    if ref and ref not in record["cross_refs"]:
+        record["cross_refs"].append(ref)
+    return record, neighbors
