@@ -112,6 +112,12 @@ out: the crawler and the loader both skip them. On the board and in Brain a
 breed that finished once and is re-checking shows as a refresh, and the phone
 only hears about a breed's first finish.
 
+A blocked crawler (any breed, or the Angus lane) gets one gentle probe a day
+from the refresh, `deploy/retry_blocked.sh`: at most two animals at a
+10-second pace, giving up on the first refusal. If the site answers, the
+crawler starts again; if not, it stays stopped and the phone hears "still
+blocked" once for that refusal.
+
 ```bash
 echo 'REFRESH_BREEDS="MAINE SHORT CHIA"' | sudo tee -a /etc/cattle-graph.env
 sudo install -m 0644 deploy/cattle-refresh.{service,timer} /etc/systemd/system/

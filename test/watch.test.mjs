@@ -112,3 +112,20 @@ test('a breed first seen finished is treated as finished before', () => {
   const r = watch(s1, [board({ pending: 50 }, T0 + 1000)], T0 + 1000);
   assert.equal(r.brain[0].event.type, 'crawl_refresh');
 });
+
+test('a refused daily retry pages once; an unchanged block stays quiet', () => {
+  const s1 = watch(null, [board()], T0).state;
+  const b = watch(s1, [board({ state: 'blocked' }, T0 + 1000)], T0 + 1000);
+  assert.equal(b.notify.length, 1);
+  // Same blocked status published again: nothing new.
+  const quiet = watch(b.state, [board({ state: 'blocked' }, T0 + 1000)], T0 + 2000 + NODE_EVERY_SEC * 1000);
+  assert.deepEqual(quiet.notify, []);
+  // The retry probe was refused: a fresh blocked status.
+  const again = watch(quiet.state, [board({ state: 'blocked' }, T0 + 86400e3)], T0 + 86400e3);
+  assert.equal(again.notify.length, 1);
+  assert.match(again.notify[0].title, /Simmental still blocked/);
+  assert.equal(again.brain[0].event.type, 'crawl_retry_failed');
+  // And it does not page again until the next refusal.
+  const after = watch(again.state, [board({ state: 'blocked' }, T0 + 86400e3)], T0 + 86400e3 + 60e3);
+  assert.deepEqual(after.notify, []);
+});
