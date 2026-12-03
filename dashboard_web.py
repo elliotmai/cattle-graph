@@ -174,6 +174,58 @@ def reset_driver():
     _driver["d"] = None
 
 
+# ---- Postgres catalog ----
+# When CATALOG_DATABASE_URL is set the dashboard reads and loads the Postgres
+# catalog instead of Neo4j. The URL comes from the environment only and is
+# never logged.
+
+def catalog_url():
+    return os.environ.get("CATALOG_DATABASE_URL")
+
+
+_pg = {"c": None}
+_pg_lock = threading.Lock()
+
+
+def pg_conn():
+    """One long-lived autocommit connection for the dashboard's own reads."""
+    c = _pg["c"]
+    if c is None or c.closed:
+        import psycopg
+        c = psycopg.connect(catalog_url(), autocommit=True,
+                            options="-c statement_timeout=120000")
+        c.execute("set search_path = catalog, extensions")
+        _pg["c"] = c
+    return c
+
+
+def reset_pg():
+    try:
+        if _pg["c"]:
+            _pg["c"].close()
+    except Exception:
+        pass
+    _pg["c"] = None
+
+
+def pg_query(sql, params=None):
+    with _pg_lock:
+        return pg_conn().execute(sql, params).fetchall()
+
+
+def pg_delete_batches(where, batch=5000):
+    """Delete matching animals a batch at a time, each batch its own commit,
+    so a crash or timeout keeps what was already done. Returns rows deleted."""
+    total = 0
+    while True:
+        n = len(pg_query(f"delete from catalog.animal where uid in "
+                         f"(select uid from catalog.animal where {where} limit {batch}) "
+                         f"returning 1"))
+        total += n
+        if n < batch:
+            return total
+
+
 def count_lines(path):
     try:
         st = os.stat(path)
@@ -246,6 +298,14 @@ def remove_steers():
         ops_state.update(result="busy — another operation is running")
         return
     ops_state.update(running=True, label="Remove steers", result="deleting steers…")
+    if catalog_url():
+        try:
+            n = pg_delete_batches("sex = 'S'")
+            ops_state.update(running=False, result=f"Removed {n} steer(s) ✓")
+        except Exception as e:
+            reset_pg()
+            ops_state.update(running=False, result="Remove steers failed: " + str(e).splitlines()[0][:120])
+        return
     try:
         drv = get_driver()
         with drv.session() as s:
@@ -415,6 +475,42 @@ NEO_QUERIES = {
 }
 
 
+PG_QUERIES = {
+    "animals": "select count(*) from catalog.animal",
+    "registrations": "select count(*) from catalog.registration",
+    "multi_assoc": ("select count(*) from (select animal_uid from catalog.registration "
+                    "group by animal_uid having count(distinct association) > 1) x"),
+    "dup_groups": ("select count(*) from (select name_norm, dob from catalog.animal "
+                   "where position(' ' in name_norm) > 0 and position(' X ' in name_norm) = 0 "
+                   "and dob is not null and right(dob, 6) <> '-01-01' "
+                   "group by 1, 2 having count(*) > 1) x"),
+}
+
+
+def _pg_heavy():
+    """Postgres twin of _neo_heavy: same figures, same keep-last-on-failure."""
+    failures = []
+
+    def attempt(name, fn):
+        try:
+            fn()
+        except Exception as e:
+            failures.append(f"{name}: {str(e).splitlines()[0][:80]}")
+
+    for k, q in PG_QUERIES.items():
+        if k not in NEO_CHEAP:
+            attempt(k, lambda k=k, q=q: neo_stats.__setitem__(k, pg_query(q)[0][0]))
+    attempt("defects", lambda: neo_stats.__setitem__("defects", {
+        (st or "Unknown"): n for st, n in pg_query(
+            "select status, count(*) from catalog.defect_test group by status")}))
+    attempt("by_assoc", lambda: neo_stats.__setitem__("by_assoc", {
+        a: n for a, n in pg_query(
+            "select r.association, count(*) from catalog.registration r "
+            "join catalog.animal an on an.uid = r.animal_uid "
+            "where not r.stub and coalesce(an.sex, '') <> 'S' group by 1") if a}))
+    return failures
+
+
 def write_neo_snapshot():
     """Publish neo_stats to disk so another process can read it.
 
@@ -507,7 +603,20 @@ def neo_refresh_loop():
     heavy_note = ""
     while True:
         uri, user, pw = neo4j_env()
-        if uri:
+        if catalog_url():
+            try:
+                for k in NEO_CHEAP:
+                    neo_stats[k] = pg_query(PG_QUERIES[k])[0][0]
+                if time.time() - last_heavy >= NEO_HEAVY_EVERY:
+                    heavy_note = "; ".join(_pg_heavy())
+                    last_heavy = time.time()
+                neo_stats["ok"] = True
+                neo_stats["note"] = heavy_note[:140]
+            except Exception as e:
+                neo_stats["ok"] = False
+                neo_stats["note"] = str(e).splitlines()[0][:140]
+                reset_pg()
+        elif uri:
             try:
                 drv = get_driver()
                 with drv.session() as s:
@@ -524,7 +633,7 @@ def neo_refresh_loop():
                 reset_driver()   # force a fresh connection next cycle
         else:
             neo_stats["ok"] = False
-            neo_stats["note"] = "connect NEO4J_* env vars before launching"
+            neo_stats["note"] = "set CATALOG_DATABASE_URL (or NEO4J_*) before launching"
         # Both paths: a snapshot saying the graph is unreachable is worth
         # publishing, and is not the same thing as no snapshot at all.
         write_neo_snapshot()
@@ -549,7 +658,42 @@ RETURN a.uid AS root,
 """
 
 
+def pg_graph(q):
+    """Up to 4 generations of ancestors plus up to 60 calves, shaped the way
+    the vis.js view wants. Edges point parent -> child like SIRE_OF/DAM_OF."""
+    try:
+        qq = q.strip()
+        rows = pg_query(
+            "select uid from catalog.animal where uid = %(q)s "
+            "union all select animal_uid from catalog.registration where reg_number = %(qu)s "
+            "union all (select uid from catalog.animal where name_norm like %(ql)s limit 1) "
+            "limit 1", {"q": qq, "qu": qq.upper(), "ql": "%" + qq.upper() + "%"})
+        if not rows:
+            return {"root": None, "nodes": [], "edges": []}
+        root = rows[0][0]
+        uids = [root] + [r[0] for r in pg_query(
+            "select uid from catalog.ancestors(%s, 4)", (root,))]
+        cols = "uid, name, sex, color, sire_uid, dam_uid"
+        animals = pg_query(f"select {cols} from catalog.animal where uid = any(%s)", (uids,))
+        kids = pg_query(f"select {cols} from catalog.animal "
+                        "where sire_uid = %(r)s or dam_uid = %(r)s limit 60", {"r": root})
+        nodes, edges = {}, {}
+        for uid, name, sex, color, _, _ in animals + kids:
+            nodes[uid] = {"uid": uid, "name": name, "sex": sex, "color": color}
+        for uid, _, _, _, sire, dam in animals + kids:
+            for parent, typ in ((sire, "SIRE_OF"), (dam, "DAM_OF")):
+                if parent and parent in nodes:
+                    edges[(parent, uid, typ)] = {"from": parent, "to": uid, "type": typ}
+        return {"root": root, "nodes": list(nodes.values())[:200],
+                "edges": list(edges.values())}
+    except Exception as e:
+        reset_pg()
+        return {"error": str(e).splitlines()[0][:160]}
+
+
 def neo_graph(q):
+    if catalog_url():
+        return pg_graph(q)
     uri, user, pw = neo4j_env()
     if not uri:
         return {"error": "connect NEO4J_* env vars"}
@@ -574,8 +718,14 @@ def neo_graph(q):
 
 
 def _run_loader(fp, uri, user, pw):
-    p = subprocess.run([sys.executable, os.path.join(HERE, "loader.py"), fp, "--neo4j",
-                        "--uri", uri, "--user", user, "--password", pw, "--insecure", "--skip-steers"],
+    if catalog_url():
+        # loader.py reads CATALOG_DATABASE_URL from the inherited environment,
+        # so the URL never appears on a command line.
+        args = ["--postgres", "--skip-steers"]
+    else:
+        args = ["--neo4j", "--uri", uri, "--user", user, "--password", pw,
+                "--insecure", "--skip-steers"]
+    p = subprocess.run([sys.executable, os.path.join(HERE, "loader.py"), fp] + args,
                        cwd=HERE, capture_output=True, text=True, **hidden())
     out = (p.stdout or "") + (p.stderr or "")
     with open(log_path("_load"), "a", encoding="utf-8") as logf:
@@ -589,8 +739,8 @@ def load_deltas():
     """Load ONLY records appended since the last load (never re-reads whole
     files). Writes each file's new lines to a temp delta and loads that."""
     uri, user, pw = neo4j_env()
-    if not uri:
-        load_state.update(running=False, done_msg="No NEO4J_* env vars set.")
+    if not uri and not catalog_url():
+        load_state.update(running=False, done_msg="No CATALOG_DATABASE_URL or NEO4J_* set.")
         return
     if load_state["running"]:
         return
@@ -650,6 +800,9 @@ def auto_load_loop():
 
 
 def wipe_graph():
+    if catalog_url():
+        pg_delete_batches("true")      # cascades to registrations, breeds, defects
+        return
     uri, user, pw = neo4j_env()
     from neo4j import GraphDatabase
     drv = GraphDatabase.driver(uri, auth=(user, pw))
@@ -665,7 +818,8 @@ def wipe_graph():
 
 def rebuild_worker():
     uri, user, pw = neo4j_env()
-    if not uri:
+    pg = bool(catalog_url())
+    if not uri and not pg:
         ops_state.update(running=False, label="Rebuild", result="no NEO4J_* env vars set")
         return
     if ops_state["running"]:
@@ -681,12 +835,13 @@ def rebuild_worker():
     ops_state.update(result="wiping graph…")
     try:
         wipe_graph()
-        ops_state.update(result="applying schema…")
-        with open(log_path("_ops"), "a", encoding="utf-8") as logf:
-            logf.write("\n=== Rebuild: schema ===\n")
-            subprocess.run([sys.executable, os.path.join(HERE, "init_schema.py"),
-                            "--uri", uri, "--user", user, "--password", pw, "--insecure"],
-                           cwd=HERE, stdout=logf, stderr=subprocess.STDOUT, **hidden())
+        if not pg:   # the Postgres schema is a migration, not a script run here
+            ops_state.update(result="applying schema…")
+            with open(log_path("_ops"), "a", encoding="utf-8") as logf:
+                logf.write("\n=== Rebuild: schema ===\n")
+                subprocess.run([sys.executable, os.path.join(HERE, "init_schema.py"),
+                                "--uri", uri, "--user", user, "--password", pw, "--insecure"],
+                               cwd=HERE, stdout=logf, stderr=subprocess.STDOUT, **hidden())
         ops_state.update(result="loading data…")
         load_offsets.clear()             # graph was wiped -> load everything again
         load_counts.clear()
@@ -699,6 +854,10 @@ def rebuild_worker():
 
 
 def run_script(script, label):
+    if catalog_url():
+        ops_state.update(running=False, label=label,
+                         result=f"{label} is Neo4j-only; the Postgres catalog doesn't need it")
+        return
     uri, user, pw = neo4j_env()
     if not uri:
         ops_state.update(running=False, label=label, result="no NEO4J_* env vars set")
@@ -1087,7 +1246,10 @@ def main():
     NEO_SNAPSHOT = os.path.join(HERE, "neo_stats.json")
     _load_offsets()
     load_neo4j_creds_file()
-    print(f"Neo4j target: {os.environ.get('NEO4J_URI', '<none — set NEO4J_* or drop a creds file>')}")
+    if catalog_url():
+        print("Catalog target: Postgres (CATALOG_DATABASE_URL)")
+    else:
+        print(f"Neo4j target: {os.environ.get('NEO4J_URI', '<none — set NEO4J_* or drop a creds file>')}")
     threading.Thread(target=neo_refresh_loop, daemon=True).start()
     threading.Thread(target=auto_load_loop, daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
