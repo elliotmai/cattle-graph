@@ -22,7 +22,12 @@ ExecStart=/bin/bash -c 'exec /opt/cattle-graph/.venv/bin/python /opt/cattle-grap
 # Crawlers run with --idle-wait, so they stay up and pick the re-opened rows up
 # on their own. This only revives one that was stopped or failed. "+" runs it
 # as root; start is a no-op for a crawler already running.
-ExecStartPost=+/bin/bash -c 'for b in $REFRESH_BREEDS; do systemctl reset-failed crawl@$b; systemctl start crawl@$b; done'
+# Every Angus number any breed's pedigree cites joins the Angus lane
+# (crawl-angus), which picks new rows up on its next idle check.
+ExecStart=/bin/bash -c '[ -f /opt/cattle-graph/frontier_ANGUSHB.db ] && /opt/cattle-graph/.venv/bin/python /opt/cattle-graph/deploy/angus_seeds.py --queue frontier_ANGUSHB.db || true'
+# A breed the registry blocked stays stopped: knocking again every day would
+# feed the block. Its status card says blocked until someone starts it by hand.
+ExecStartPost=+/bin/bash -c 'for b in $REFRESH_BREEDS; do grep -q "\"state\": *\"blocked\"" /opt/cattle-graph/status_$$b.json 2>/dev/null && { echo "$$b is blocked; leaving it stopped"; continue; }; systemctl reset-failed crawl@$$b; systemctl start crawl@$$b; done'
 
 StandardOutput=journal
 StandardError=journal
