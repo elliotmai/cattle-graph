@@ -257,7 +257,7 @@ const when = (t) => new Date(t * 1000).toLocaleString('en-US', {
  */
 function loadWarning(s) {
   if (!s.graph) return 'No graph reading has ever been published.';
-  if (!s.graph.ok) return 'Neo4j is not answering the crawl box.';
+  if (!s.graph.ok) return 'The catalog database is not answering the crawl box.';
   return `The graph was last read ${ago(s.graphAgeSec)}, so the loader has stopped.`;
 }
 
