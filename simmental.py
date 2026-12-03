@@ -149,7 +149,7 @@ def fetch_animal(reg: str, session: requests.Session, timeout: int = 30) -> tupl
 
 
 def _display_link_for(html: str, reg: str) -> Optional[str]:
-    soup = BeautifulSoup(html, "lxml")
+    soup = BeautifulSoup(html, "html.parser")
     for a in soup.find_all("a", href=True):
         if re.search(rf"animalNumbers?={re.escape(reg)}\b", a["href"]):
             href = a["href"]
@@ -266,7 +266,7 @@ def _parse_epds(soup: BeautifulSoup) -> tuple[dict, dict]:
 
 def parse_genetic(html: str) -> tuple[list[dict], dict]:
     """Return (defects, traits) for the animal at the root of each TraitTrac block."""
-    soup = BeautifulSoup(html, "lxml")
+    soup = BeautifulSoup(html, "html.parser")
     defect_codes, trait_codes = set(), set()
     for table in soup.find_all("table"):
         head = _text(table.find("th"))
@@ -297,7 +297,7 @@ def parse_genetic(html: str) -> tuple[list[dict], dict]:
 
 def parse_animal(html: str, genetic_html: Optional[str], reg_seed: str,
                  url: str = "") -> tuple[dict, list[dict]]:
-    soup = BeautifulSoup(html, "lxml")
+    soup = BeautifulSoup(html, "html.parser")
     detail = soup.select_one(".animalDetail")
     if detail is None:
         raise AnimalNotFound(f"{ASSOC}:{reg_seed} — no identity block on the page")
