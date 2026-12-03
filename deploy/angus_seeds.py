@@ -59,7 +59,9 @@ def main() -> int:
                     continue
                 for reg in angus_refs(rec):
                     reg = str(reg or "").strip()
-                    if reg.isdigit():
+                    # Angus numbers run to eight digits; longer ones are
+                    # another registry's number misfiled, and cost a lookup each.
+                    if reg.isdigit() and len(reg) <= 8:
                         seen.add(reg)
     if len(sys.argv) == 3 and sys.argv[1] == "--queue":
         db = sys.argv[2] if os.path.isabs(sys.argv[2]) else os.path.join(APP_DIR, sys.argv[2])
