@@ -201,6 +201,24 @@ The Angus lookups on herdbook run as their own lane, `crawl-angus.service`
 Simmental numbers. Setup steps are in the unit file. Both lanes pace
 themselves off their own 429s, which keeps the combined rate polite.
 
+## Coverage checks and number sweeps
+
+Following sire, dam and calves reaches every animal with a registered
+relative in the web, not animals in herds with no recorded ties to it.
+`deploy/coverage.py` measures that gap instead of guessing: it looks up a
+random sample of registration numbers in the breed's range that we do not
+have, and the share that turn out to be real animals estimates how many are
+missing. Animals it finds are saved and their families queued.
+
+    ./deploy/coverage.py MAINE --sample 300   # estimate; prints coverage % and sweep days
+    ./deploy/coverage.py MAINE --sweep        # queue every unknown number in the range
+
+`--sweep` queues the numbers in the breed's own frontier at priority -1, so
+the running crawler always does pedigree work first and sweeps in its spare
+time, on one lane at the adaptive pace. A number that does not exist costs one
+request; a real animal costs four. `--low`/`--high` widen the range past the
+1st-99th percentile it uses by default.
+
 ## Deliberate choices
 
 - **No `-v`** in the unit. That flag produced ~16 MB of log per crawler per
