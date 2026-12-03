@@ -40,7 +40,7 @@ def scan(code: str, years: int):
     """Return (regs to re-queue, highest numeric reg) from data_<code>.jsonl."""
     cutoff = date.today().replace(year=date.today().year - years).isoformat()
     requeue: set[str] = set()
-    top = 0
+    nums: list[int] = []
     path = os.path.join(APP_DIR, f"data_{code}.jsonl")
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -50,7 +50,7 @@ def scan(code: str, years: int):
                 continue
             reg = str(rec.get("regNumber") or "")
             if reg.isdigit():
-                top = max(top, int(reg))
+                nums.append(int(reg))
             if (rec.get("dob") or "") < cutoff or (rec.get("sex") or "").upper() == "S":
                 continue
             requeue.add(reg)
@@ -59,7 +59,26 @@ def scan(code: str, years: int):
                 if (p.get("association") or "").upper() == code and p.get("regNumber"):
                     requeue.add(str(p["regNumber"]))
     requeue.discard("")
-    return requeue, top
+    return requeue, top_number(nums)
+
+
+def top_number(nums: list[int], gap: int = 50_000) -> int:
+    """The highest registration number, ignoring stray far-off ones.
+
+    A breed's numbers run densely; a lone number millions above the rest is
+    another registry's number misfiled (Maine-Anjou had one at 42 million
+    over a top near 571,000). Walk down from the top past any of the last
+    few numbers that sit more than `gap` above the next one, so the
+    look-ahead starts where the breed really is.
+    """
+    if not nums:
+        return 0
+    v = sorted(set(nums))
+    stray = max(5, len(v) // 1000)   # never trim more than a handful
+    i = len(v) - 1
+    while i > 0 and len(v) - i <= stray and v[i] - v[i - 1] > gap:
+        i -= 1
+    return v[i]
 
 
 def refresh(code: str, years: int, ahead: int, dry_run: bool) -> dict:

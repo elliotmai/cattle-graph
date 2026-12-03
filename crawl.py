@@ -512,6 +512,10 @@ def run(args) -> int:
                 # that doesn't exist. Skip it rather than recording an empty animal.
                 log.info("No animal behind %s:%s — skipping.", assoc, reg)
                 frontier.mark_skipped(assoc, reg)
+                # A heartbeat, so a run of empty numbers (a number sweep, the
+                # refresh's look-ahead) does not look frozen on the board.
+                write_status(args.status_file, status_assoc, "running", last_current,
+                             frontier.counts(), processed, start_ts)
 
             except Exception as e:
                 log.warning("Failed %s:%s -> %s", assoc, reg, e)
