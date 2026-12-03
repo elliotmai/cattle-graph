@@ -66,6 +66,10 @@ jobs:
       # exiting non-zero on failure. The later two are gated on !cancelled()
       # rather than left to fail-fast because both import digitalbeef.py -- one
       # bad change there breaks both, and seeing that takes one run, not two.
+      # The dashboard and publisher have no tests of their own, so at least
+      # make sure every script on the crawl box still parses.
+      - name: compile every script
+        run: python3 -m py_compile *.py deploy/*.py
       - name: test_dedup.py
         run: python3 test_dedup.py
 

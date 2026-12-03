@@ -68,6 +68,43 @@ sudo systemctl restart crawl@MAINE    # safe any time
 bash deploy/load_all.sh               # push into Neo4j, idempotent
 ```
 
+### Adding a breed
+
+A new association needs one seed in its own frontier, then its unit. The
+code must be in `SUBDOMAIN_BY_CODE` (`digitalbeef.py`) and in `ASSOCIATIONS`
+(`dashboard_web.py`, so the auto-loader tails its JSONL). Limousin and
+Braunvieh were added this way on 2026-12-03:
+
+```bash
+cd /opt/cattle-graph && git pull
+for pair in LIMI:NPM2158196 BRAUN:OB99386; do
+  code=${pair%%:*}; reg=${pair#*:}
+  sudo -u ubuntu .venv/bin/python crawl.py --association $code --seed $reg \
+      --db frontier_$code.db --add-seeds-only
+done
+sudo systemctl enable --now crawl@LIMI crawl@BRAUN
+sudo systemctl restart cattle-dashboard     # picks up the new ASSOCIATIONS
+```
+
+### Clearing the old cross-registry failures
+
+Before `--stay-in-association`, the crawlers queued the Angus and Simmental
+numbers their pedigrees cite. Angus is behind a JS challenge and Simmental is
+not on DigitalBeef, so those rows (105 in CHIA, 1 in MAINE) sit as failures
+forever. Park them, once, with the crawler stopped:
+
+```bash
+for c in CHIA MAINE SHORT; do
+  sudo systemctl stop crawl@$c
+  sudo -u ubuntu .venv/bin/python crawl.py --association $c \
+      --db frontier_$c.db --skip-foreign --add-seeds-only
+  sudo systemctl start crawl@$c
+done
+```
+
+They become `skipped`, and `--reset-skipped` puts them back if that ever
+changes. The animals themselves are still in the graph as stub registrations.
+
 ### Is it in Neo4j yet?
 
 Crawling and loading are two different processes, and only the first one is
