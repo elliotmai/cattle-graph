@@ -61,7 +61,7 @@ def known_regs(code: str) -> set[str]:
 
 
 def plan(code: str, sample: int, rng: random.Random,
-         low: int | None = None, high: int | None = None) -> dict:
+         low: int | None = None, high: int | None = None, prefix: str | None = None) -> dict:
     """The dominant numbering scheme, its range, and a sample of unknown numbers in it."""
     regs = known_regs(code)
     by_prefix: dict[str, list[tuple[int, int]]] = {}
@@ -71,7 +71,13 @@ def plan(code: str, sample: int, rng: random.Random,
             by_prefix.setdefault(m.group(1), []).append((int(m.group(2)), len(m.group(2))))
     if not by_prefix:
         raise SystemExit(f"{code}: no numbered registrations to sample from")
-    prefix, nums = max(by_prefix.items(), key=lambda kv: len(kv[1]))
+    if prefix is None:
+        prefix, nums = max(by_prefix.items(), key=lambda kv: len(kv[1]))
+    elif prefix in by_prefix:
+        nums = by_prefix[prefix]
+    else:
+        raise SystemExit(f"{code}: no registrations with prefix {prefix!r}; "
+                         f"have {sorted((k or '(none)', len(v)) for k, v in by_prefix.items())}")
     width = Counter(w for _, w in nums).most_common(1)[0][0]
     values = sorted(n for n, _ in nums)
     # The 1st to 99th percentile, so one mistyped number does not stretch the
@@ -184,6 +190,11 @@ def main() -> int:
     ap.add_argument("--report", action="store_true", help="Report a probe that already ran.")
     ap.add_argument("--sweep", action="store_true",
                     help="Queue every unknown number in the range behind the pedigree work.")
+    ap.add_argument("--prefix", default=None,
+                    help="Numbering series to check, e.g. X; '' for plain numbers "
+                         "(default: the series with the most animals).")
+    ap.add_argument("--series", action="store_true",
+                    help="List each numbering series and its size, then stop.")
     ap.add_argument("--low", type=int, default=None, help="Start of the range (default: 1st percentile).")
     ap.add_argument("--high", type=int, default=None, help="End of the range (default: 99th percentile).")
     ap.add_argument("--delay", default=os.environ.get("CRAWL_DELAY", "3"))
@@ -196,7 +207,12 @@ def main() -> int:
         print(json.dumps(report(code)))
         return 0
 
-    p = plan(code, args.sample, random.Random(args.seed), args.low, args.high)
+    if args.series:
+        counts = Counter((m.group(1) or "(none)") for m in map(REG.match, known_regs(code)) if m)
+        print(json.dumps(dict(counts.most_common())))
+        return 0
+
+    p = plan(code, args.sample, random.Random(args.seed), args.low, args.high, args.prefix)
     summary = {k: v for k, v in p.items() if k not in ("sample", "_have")} | {"sampled": len(p["sample"])}
     if args.sweep:
         print(json.dumps(summary | {"queued": sweep(code, p),
