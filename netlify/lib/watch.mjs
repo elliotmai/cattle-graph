@@ -134,6 +134,20 @@ export function watch(prev, boards, nowMs) {
     const refreshing = finishedDone !== null && state === 'running';
     node.attrs.refresh = refreshing;
     const changed = !was || was.state !== state;
+    // The daily refresh probes a blocked crawler once. A probe the site
+    // refuses again writes a fresh blocked status: same state, new time.
+    const blockedAt = state === 'blocked' ? (b.updated_at ?? null) : null;
+    const reblocked = !changed && state === 'blocked' && was?.blockedAt != null
+      && blockedAt != null && blockedAt !== was.blockedAt;
+    if (reblocked) {
+      event = { type: 'crawl_retry_failed', summary: `The daily retry of the ${name} crawl was refused again, so it was left stopped with ${fmt(b.pending)} still queued.`, next_owner: 'you', next_line: `Decide what to do about the blocked ${name} crawl.` };
+      notify.push({
+        title: `${name} still blocked`,
+        message: `Today's gentle retry was refused, so the crawler stays stopped with ${fmt(b.pending)} queued. Nothing was lost.`,
+        tags: ['cow', 'warning'],
+        click: BOARD_URL,
+      });
+    }
     if (changed) {
       if (state === 'running') {
         event = was?.state === 'blocked' || was?.state === 'stale'
@@ -182,9 +196,9 @@ export function watch(prev, boards, nowMs) {
     const nodeDue = !was?.nodeAt || now - was.nodeAt >= NODE_EVERY_SEC;
     if (event || changed || nodeDue) {
       brain.push({ repo: 'elliotmai/cattle-graph', node, ...(event ? { event } : {}) });
-      after[code] = { state, nodeAt: now, dailyAt, finishedDone };
+      after[code] = { state, nodeAt: now, dailyAt, finishedDone, blockedAt };
     } else {
-      after[code] = { ...was, state, finishedDone };
+      after[code] = { ...was, state, finishedDone, blockedAt };
     }
   }
 

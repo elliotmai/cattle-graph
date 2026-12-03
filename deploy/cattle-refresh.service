@@ -25,9 +25,10 @@ ExecStart=/bin/bash -c 'exec /opt/cattle-graph/.venv/bin/python /opt/cattle-grap
 # Every Angus number any breed's pedigree cites joins the Angus lane
 # (crawl-angus), which picks new rows up on its next idle check.
 ExecStart=/bin/bash -c '[ -f /opt/cattle-graph/frontier_ANGUSHB.db ] && /opt/cattle-graph/.venv/bin/python /opt/cattle-graph/deploy/angus_seeds.py --queue frontier_ANGUSHB.db || true'
-# A breed the registry blocked stays stopped: knocking again every day would
-# feed the block. Its status card says blocked until someone starts it by hand.
-ExecStartPost=+/bin/bash -c 'for b in $REFRESH_BREEDS; do grep -q "\"state\": *\"blocked\"" /opt/cattle-graph/status_$$b.json 2>/dev/null && { echo "$$b is blocked; leaving it stopped"; continue; }; systemctl reset-failed crawl@$$b; systemctl start crawl@$$b; done'
+# Every blocked crawler (any breed, and the Angus lane) gets one gentle probe a day (deploy/retry_blocked.sh): if
+# the site answers, its crawler starts again; if not, it stays stopped and the
+# board's watcher tells the phone the retry failed.
+ExecStartPost=+/bin/bash -c 'for b in $REFRESH_BREEDS; do grep -q "\"state\": *\"blocked\"" /opt/cattle-graph/status_$$b.json 2>/dev/null || { systemctl reset-failed crawl@$$b; systemctl start crawl@$$b; }; done; for f in /opt/cattle-graph/status_*.json; do grep -q "\"state\": *\"blocked\"" "$$f" || continue; /opt/cattle-graph/deploy/retry_blocked.sh "$$(basename "$$f" .json | sed s/^status_//)"; done'
 
 StandardOutput=journal
 StandardError=journal
