@@ -32,14 +32,22 @@ const SECURITY = {
  * from a phone: how far along the crawl is, and whether it is still moving.
  */
 export default async (request) => {
-  const store = getStore('cattle-graph');
-  const { blobs } = await store.list({ prefix: 'status/' });
-  const entries = (await Promise.all(
-    blobs.map(({ key }) => store.get(key, { type: 'json' }).catch(() => null)),
-  )).filter(Boolean);
-  // A board with no history is the normal state for the first ten minutes
-  // after a deploy, so a missing blob is not an error.
-  const history = await store.get('history', { type: 'json' }).catch(() => null);
+  // Eventual consistency reads from the edge cache instead of the origin. The
+  // board refreshes itself every few minutes and the crawl publishes about
+  // once a minute, so a reading a few seconds old is the same board. The
+  // history blob and the status blobs are fetched together: the first look at
+  // the page used to wait on the list, then the readings, then the history, one
+  // round trip after another (avg 1.8s, slowest tenth over 4s in Hive's usage).
+  const store = getStore({ name: 'cattle-graph', consistency: 'eventual' });
+  const [entries, history] = await Promise.all([
+    store.list({ prefix: 'status/' }).then(async ({ blobs }) =>
+      (await Promise.all(
+        blobs.map(({ key }) => store.get(key, { type: 'json' }).catch(() => null)),
+      )).filter(Boolean)),
+    // A board with no history is the normal state for the first ten minutes
+    // after a deploy, so a missing blob is not an error.
+    store.get('history', { type: 'json' }).catch(() => null),
+  ]);
 
   const summary = summarize(entries, history);
 
@@ -350,7 +358,8 @@ export function renderHtml(s) {
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17130d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&display=swap"></noscript>
 <style>
   /* --------------------------------------------------------------------
      Ranch ledger. Warm paper, saddle tan, pasture green, barn red, and a
