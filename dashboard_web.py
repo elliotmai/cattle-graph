@@ -80,6 +80,10 @@ ASSOCIATIONS = [
     # both parse with the DigitalBeef adapter unchanged.
     ("LIMI",  "Limousin",    "NPM2158196"),
     ("BRAUN", "Braunvieh",   "OB99386"),
+    # Added 2026-12-06: Brahman is in GalaxyFarm's semen tanks (Mr. Chaparral,
+    # Shun's Affirmed). Same DigitalBeef adapter; the seed is a mid-range
+    # animal whose pedigree parses (sire 161108, dam C240987).
+    ("BRAH",  "Brahman",     "300000"),
     # herdbook.org, not DigitalBeef (simmental.py). Ancestors only from a seed;
     # ASA numbers are sequential, so --enumerate fills in the rest.
     ("SIMM",  "Simmental",   "3561070"),
