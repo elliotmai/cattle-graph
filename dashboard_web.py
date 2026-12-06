@@ -475,6 +475,16 @@ NEO_QUERIES = {
 }
 
 
+# Exact counts scan 1.5M-row tables (about 50 MB of disk reads each). Every
+# 8s that exhausted Supabase's Disk IO budget (2026-12-06), so the 8s loop reads
+# the planner's row estimate (free) and the exact counts ride the slow pass.
+PG_FAST = {
+    "animals": ("select reltuples::bigint from pg_class "
+                "where oid = 'catalog.animal'::regclass"),
+    "registrations": ("select reltuples::bigint from pg_class "
+                      "where oid = 'catalog.registration'::regclass"),
+}
+
 PG_QUERIES = {
     "animals": "select count(*) from catalog.animal",
     "registrations": "select count(*) from catalog.registration",
@@ -498,8 +508,7 @@ def _pg_heavy():
             failures.append(f"{name}: {str(e).splitlines()[0][:80]}")
 
     for k, q in PG_QUERIES.items():
-        if k not in NEO_CHEAP:
-            attempt(k, lambda k=k, q=q: neo_stats.__setitem__(k, pg_query(q)[0][0]))
+        attempt(k, lambda k=k, q=q: neo_stats.__setitem__(k, pg_query(q)[0][0]))
     attempt("defects", lambda: neo_stats.__setitem__("defects", {
         (st or "Unknown"): n for st, n in pg_query(
             "select status, count(*) from catalog.defect_test group by status")}))
@@ -543,6 +552,8 @@ def write_neo_snapshot():
 # for figures that move a few times a day.
 NEO_CHEAP = ("animals", "registrations")
 NEO_HEAVY_EVERY = int(os.environ.get("NEO_HEAVY_EVERY", "600"))
+# Postgres scans cost disk reads (Supabase Disk IO budget), so they run rarely.
+PG_HEAVY_EVERY = int(os.environ.get("PG_HEAVY_EVERY", "10800"))
 # A query that runs past this is cancelled on the server rather than left to
 # pile up behind the next cycle's copy of itself.
 NEO_QUERY_TIMEOUT = float(os.environ.get("NEO_QUERY_TIMEOUT", "120"))
@@ -606,8 +617,8 @@ def neo_refresh_loop():
         if catalog_url():
             try:
                 for k in NEO_CHEAP:
-                    neo_stats[k] = pg_query(PG_QUERIES[k])[0][0]
-                if time.time() - last_heavy >= NEO_HEAVY_EVERY:
+                    neo_stats[k] = max(0, pg_query(PG_FAST[k])[0][0])
+                if time.time() - last_heavy >= PG_HEAVY_EVERY:
                     heavy_note = "; ".join(_pg_heavy())
                     last_heavy = time.time()
                 neo_stats["ok"] = True
