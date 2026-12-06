@@ -75,6 +75,26 @@ SUBDOMAIN_BY_CODE = {
 # registrations through cross_refs; they just are not fetched.
 CODE_BY_SUBDOMAIN = {v: k for k, v in SUBDOMAIN_BY_CODE.items()}
 
+# Gelbvieh's DigitalBeef keys animals by a four-letter registry prefix plus
+# the number (AMGV601105 for a Gelbvieh, AMAN13880818 for an Angus), and prints
+# every ancestor that way. Our graph keys on the bare number, so the prefix is
+# split off here and put back only in the URL.
+PREFIX_ASSOC = {"AMGV": "GELB", "AMAN": "ANGUS", "AMAR": "RED", "AMSM": "SIMM"}
+URL_PREFIX = {"GELB": "AMGV"}
+
+
+def split_prefix(reg: str, default_assoc: str) -> tuple[str, str]:
+    """('AMAN13880818', 'GELB') -> ('ANGUS', '13880818'); bare numbers keep default."""
+    m = re.match(r"^([A-Z]{4})(\d{5,9})$", reg or "")
+    if m and m.group(1) in PREFIX_ASSOC:
+        return PREFIX_ASSOC[m.group(1)], m.group(2)
+    return default_assoc.upper(), reg
+
+
+def url_reg(association: str, reg: str) -> str:
+    pfx = URL_PREFIX.get(association.upper())
+    return pfx + reg if pfx and reg.isdigit() else reg
+
 # Full association names as printed in the cross-registration block.
 ASSOC_NAME_TO_CODE = {
     "american maine-anjou association": "MAINE",
@@ -97,14 +117,14 @@ def animal_url(association: str, reg: str) -> str:
         raise ValueError(f"Unknown association code '{association}'. "
                          f"Add it to SUBDOMAIN_BY_CODE.")
     return (f"https://{sub}.digitalbeef.com/modules.php"
-            f"?op=modload&name=_animal&file=_animal&animal_registration={reg}")
+            f"?op=modload&name=_animal&file=_animal&animal_registration={url_reg(association, reg)}")
 
 
 def tab_url(association: str, reg: str, tab: str) -> str:
     """URL for one of the AJAX detail tabs (see module docstring)."""
     sub = SUBDOMAIN_BY_CODE[association.upper()]
     return (f"https://{sub}.digitalbeef.com/modules/_animal/ajax/{tab}.php"
-            f"?u=&a={reg}&can_edit=0&thetime=0")
+            f"?u=&a={url_reg(association, reg)}&can_edit=0&thetime=0")
 
 
 def progeny_url(association: str, reg: str) -> str:
@@ -408,7 +428,7 @@ def parse_container(html: str, association: str, reg: str, source_url: str) -> d
     return {
         "intl_id": pairs.get("International ID") or None,
         "association": association.upper(),
-        "regNumber": listed or reg,
+        "regNumber": split_prefix(listed, association)[1] if listed else reg,
         "name": pairs.get("Name") or None,
         "sex": SEX_MAP.get(sex.upper(), None),
         "dob": dob,
@@ -435,7 +455,8 @@ def parse_container(html: str, association: str, reg: str, source_url: str) -> d
 
 # 'MA402617 GVC SUH 01W [ 01W DGW ] -- AMFT CAFT DDS NHFT PHAFT THFT'
 ANCESTOR_RE = re.compile(
-    r"^(?P<reg>[A-Z]{0,3}\d{5,9})\s+"
+    r"^(?P<reg>[A-Z]{0,4}\d{5,9})\s+"
+    r"(?:\[\s*(?P<tattoo0>[^\]]*?)\s*\]\s+)?"      # Gelbvieh puts the tag first
     r"(?P<name>.+?)"
     r"(?:\s*\[\s*(?P<tattoo>[^\]]*)\s*\])?"
     r"(?:\s*--\s*(?P<defects>[A-Z0-9 ]+))?$"
@@ -490,7 +511,7 @@ def parse_ancestor_cell(text: str) -> Optional[dict]:
     return {
         "regNumber": m.group("reg"),
         "name": (m.group("name") or "").strip() or None,
-        "tattoo": (m.group("tattoo") or "").strip() or None,
+        "tattoo": (m.group("tattoo") or m.group("tattoo0") or "").strip() or None,
         "defects": parse_defect_codes(m.group("defects")),
     }
 
@@ -514,8 +535,9 @@ def parse_pedigree(html: str, association: str) -> tuple[Optional[dict], Optiona
             if sib is not None:
                 info = parse_ancestor_cell(_flat(sib))
                 if info:
-                    parents[label] = {"association": assoc,
-                                      "regNumber": info["regNumber"],
+                    passoc, preg = split_prefix(info["regNumber"], assoc)
+                    parents[label] = {"association": passoc,
+                                      "regNumber": preg,
                                       "name": info["name"]}
 
     ancestors, seen = [], set()
@@ -626,9 +648,10 @@ def parse_progeny(html: str, association: str) -> list[dict]:
     out, seen = [], set()
 
     def add(reg: str, relation: str) -> None:
-        if reg and reg not in seen:
-            seen.add(reg)
-            out.append({"association": assoc, "regNumber": reg, "relation": relation})
+        nassoc, reg = split_prefix(reg, assoc)
+        if reg and (nassoc, reg) not in seen:
+            seen.add((nassoc, reg))
+            out.append({"association": nassoc, "regNumber": reg, "relation": relation})
 
     for a in soup.find_all("a", href=True):
         r = _reg_from_href(a["href"])
@@ -643,11 +666,11 @@ def parse_progeny(html: str, association: str) -> list[dict]:
         if not dates:
             continue
         for cell in cells[dates[0] + 1:]:
-            if re.fullmatch(r"[A-Z]{0,3}\d{5,9}", cell):
+            if re.fullmatch(r"[A-Z]{0,4}\d{5,9}", cell):
                 add(cell, "progeny")
                 break
         # the mate named in the final column is a parent of that calf
-        m = re.match(r"([A-Z]{0,3}\d{5,9})\s*-\s*\S", cells[-1])
+        m = re.match(r"([A-Z]{0,4}\d{5,9})\s*-\s*\S", cells[-1])
         if m:
             add(m.group(1), "mate")
     return out
@@ -720,7 +743,8 @@ def scrape_animal(association: str, reg: str, session: requests.Session,
             if dam:
                 add(dam["association"], dam["regNumber"], "dam")
             for anc in ancestors:
-                add(assoc, anc["regNumber"], "pedigree")
+                aassoc, areg = split_prefix(anc["regNumber"], assoc)
+                add(aassoc, areg, "pedigree")
             record["attributes"]["pedigree_ancestors"] = len(ancestors)
 
         elif tab == "_genotype":

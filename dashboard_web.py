@@ -86,6 +86,8 @@ ASSOCIATIONS = [
     ("BRAH",  "Brahman",     "300000"),
     # Wave 2 (2026-12-06): Santa Gertrudis, seed parses with sire and dam.
     ("SGBI",  "Santa Gertrudis", "400000"),
+    # Gelbvieh (tank breed): numbers are AMGV-prefixed on the site, bare here.
+    ("GELB",  "Gelbvieh",    "1500000"),
     # herdbook.org, not DigitalBeef (simmental.py). Ancestors only from a seed;
     # ASA numbers are sequential, so --enumerate fills in the rest.
     ("SIMM",  "Simmental",   "3561070"),
