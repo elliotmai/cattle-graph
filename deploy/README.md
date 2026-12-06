@@ -97,6 +97,12 @@ sudo -u ubuntu .venv/bin/python crawl.py --association SIMM \
     --db frontier_SIMM.db --enumerate 3000000 4100000 --add-seeds-only
 ```
 
+Tank breeds: `sudo bash deploy/add_breeds.sh` queues Brahman (`BRAH`,
+seed 300000) and starts its crawler, adds it to `REFRESH_BREEDS`, and
+restarts the dashboard. Widen one breed at a time afterwards (Gelbvieh
+`GELB`, Santa Gertrudis `SGBI`, Beefmaster `BBU` are also on DigitalBeef) and
+recheck Supabase Disk IO after the first big load of each.
+
 ### Catching new registrations in finished breeds
 
 `deploy/refresh.py` re-opens a finished breed: it re-queues the parents of

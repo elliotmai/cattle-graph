@@ -102,6 +102,17 @@ def main() -> int:
     regs = {p["regNumber"] for p in prog}
     check("offspring 372766 found", "372766" in regs, True)
 
+    print("\ngelbvieh prefixed numbers")
+    cell = db.parse_ancestor_cell("AMAN10988296 [ 71-B87 ] G D A R TRAVELER 71 -- AMF CAF")
+    check("prefixed ancestor reg", cell["regNumber"], "AMAN10988296")
+    check("tag-first name", cell["name"], "G D A R TRAVELER 71")
+    check("tag-first tattoo", cell["tattoo"], "71-B87")
+    check("angus split", db.split_prefix("AMAN10988296", "GELB"), ("ANGUS", "10988296"))
+    check("gelbvieh split", db.split_prefix("AMGV1500000", "GELB"), ("GELB", "1500000"))
+    check("bare number kept", db.split_prefix("402303", "MAINE"), ("MAINE", "402303"))
+    check("gelbvieh url prefix", "animal_registration=AMGV1500000" in db.animal_url("GELB", "1500000"), True)
+    check("other url untouched", "animal_registration=402303" in db.animal_url("MAINE", "402303"), True)
+
     print()
     if failures:
         print(f"{len(failures)} FAILED: {', '.join(failures)}")
