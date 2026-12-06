@@ -84,6 +84,8 @@ ASSOCIATIONS = [
     # Shun's Affirmed). Same DigitalBeef adapter; the seed is a mid-range
     # animal whose pedigree parses (sire 161108, dam C240987).
     ("BRAH",  "Brahman",     "300000"),
+    # Wave 2 (2026-12-06): Santa Gertrudis, seed parses with sire and dam.
+    ("SGBI",  "Santa Gertrudis", "400000"),
     # herdbook.org, not DigitalBeef (simmental.py). Ancestors only from a seed;
     # ASA numbers are sequential, so --enumerate fills in the rest.
     ("SIMM",  "Simmental",   "3561070"),

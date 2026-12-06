@@ -18,15 +18,27 @@ set -euo pipefail
 cd /opt/cattle-graph
 git pull --ff-only
 pairs=("$@")
-[ ${#pairs[@]} -eq 0 ] && pairs=(BRAH:300000)
+# Default waves: Brahman now, Santa Gertrudis 45 minutes later, so a bad first
+# load shows up on the board before the next breed adds to it.
+# Gelbvieh (GELB) and Beefmaster (BBU) sites answer, but no valid registration
+# number is known yet; add them with a real CODE:SEED once one is found.
+[ ${#pairs[@]} -eq 0 ] && pairs=(BRAH:300000 SGBI:400000)
 codes=()
+i=0
 for pair in "${pairs[@]}"; do
   code=${pair%%:*}; reg=${pair#*:}
   sudo -u ubuntu .venv/bin/python crawl.py --association "$code" --seed "$reg" \
       --db "frontier_$code.db" --add-seeds-only
   codes+=("$code")
+  if [ $i -eq 0 ]; then
+    systemctl enable --now "crawl@$code"
+  else
+    systemctl enable "crawl@$code"
+    systemd-run --quiet --on-active=$((i*45))m --unit="start-crawl-$code" \
+        systemctl start "crawl@$code"
+  fi
+  i=$((i+1))
 done
-for c in "${codes[@]}"; do systemctl enable --now "crawl@$c"; done
 # the daily refresh keeps new breeds current, one entry each
 for c in "${codes[@]}"; do
   grep -q "^REFRESH_BREEDS=.*\b$c\b" /etc/cattle-graph.env || \
