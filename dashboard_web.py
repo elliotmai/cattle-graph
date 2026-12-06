@@ -1279,10 +1279,14 @@ def main():
     print("=" * 56)
     print("Ctrl+C to stop.  (If the phone can't connect, allow Python")
     print("through Windows Firewall on Private networks — see notes.)")
-    try:
-        webbrowser.open(f"http://localhost:{PORT}")
-    except Exception:
-        pass
+    # Only open a tab when a person started this from a terminal. A service,
+    # scheduled task or restart loop has no terminal, and opening a page on
+    # every start popped the localhost dashboard up again and again.
+    if sys.stdout.isatty() and os.environ.get("DASH_NO_BROWSER", "") not in ("1", "true", "yes"):
+        try:
+            webbrowser.open(f"http://localhost:{PORT}")
+        except Exception:
+            pass
     try:
         server.serve_forever()
     except KeyboardInterrupt:
