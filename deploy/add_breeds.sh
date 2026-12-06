@@ -20,9 +20,9 @@ git pull --ff-only
 pairs=("$@")
 # Default waves: Brahman now, Santa Gertrudis 45 minutes later, so a bad first
 # load shows up on the board before the next breed adds to it.
-# Gelbvieh (GELB) and Beefmaster (BBU) sites answer, but no valid registration
-# number is known yet; add them with a real CODE:SEED once one is found.
-[ ${#pairs[@]} -eq 0 ] && pairs=(BRAH:300000 SGBI:400000)
+# Gelbvieh (45 minutes after that) relies on digitalbeef.py's AMGV prefix
+# handling. Beefmaster (BBU) stays out: its records need a member login.
+[ ${#pairs[@]} -eq 0 ] && pairs=(BRAH:300000 SGBI:400000 GELB:1500000)
 codes=()
 i=0
 for pair in "${pairs[@]}"; do
