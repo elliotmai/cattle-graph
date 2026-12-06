@@ -30,7 +30,7 @@ import sys
 # breed/foundation junk never does.
 BREED_WORDS = ['ANGUS', 'RED ANGUS', 'SIMMENTAL', 'CHIANINA', 'MAINE ANJOU',
                'MAINEANJOU', 'SHORTHORN', 'HEREFORD', 'GELBVIEH', 'LIMOUSIN',
-               'SALERS', 'BRAUNVIEH', 'CHIANGUS']
+               'SALERS', 'BRAUNVIEH', 'BRAHMAN', 'CHIANGUS']
 
 _FILTER = """
     a.name_norm CONTAINS ' '
