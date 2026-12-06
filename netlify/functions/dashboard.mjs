@@ -11,7 +11,7 @@ import { sparkline, panel, geometry } from '../lib/chart.mjs';
  */
 const SECURITY = {
   'x-content-type-options': 'nosniff',
-  'content-security-policy': "frame-ancestors 'self' https://hive.flyingdoublemranch.com https://fridge-board-7u23.netlify.app",
+  'content-security-policy': "frame-ancestors 'self' https://hive.flyingdoublemranch.com https://fridge-board-7u23.netlify.app https://dev--fridge-board-7u23.netlify.app https://sandbox--fridge-board-7u23.netlify.app",
   'referrer-policy': 'strict-origin-when-cross-origin',
   'x-robots-tag': 'noindex, nofollow',
   'cache-control': 'no-store',
