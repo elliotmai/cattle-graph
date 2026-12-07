@@ -18,11 +18,12 @@ set -euo pipefail
 cd /opt/cattle-graph
 git pull --ff-only
 pairs=("$@")
+STUB_SEED_BREEDS="${STUB_SEED_BREEDS:-RED}"
 # Default waves: Brahman now, Santa Gertrudis 45 minutes later, so a bad first
 # load shows up on the board before the next breed adds to it.
 # Gelbvieh (45 minutes after that) relies on digitalbeef.py's AMGV prefix
 # handling. Beefmaster (BBU) stays out: its records need a member login.
-[ ${#pairs[@]} -eq 0 ] && pairs=(BRAH:300000 SGBI:400000 GELB:1500000)
+[ ${#pairs[@]} -eq 0 ] && pairs=(BRAH:300000 SGBI:400000 GELB:1500000 RED:1002732)
 codes=()
 i=0
 for pair in "${pairs[@]}"; do
@@ -30,6 +31,15 @@ for pair in "${pairs[@]}"; do
   sudo -u ubuntu .venv/bin/python crawl.py --association "$code" --seed "$reg" \
       --db "frontier_$code.db" --add-seeds-only
   codes+=("$code")
+  # Breeds with no progeny view also get every number other breeds cite for
+  # them (Red Angus bulls behind SimAngus and Maine-Anjou pedigrees).
+  case " $STUB_SEED_BREEDS " in *" $code "*)
+    ( set -a; . /etc/cattle-graph.env; set +a
+      .venv/bin/python deploy/stub_seeds.py "$code" > "/tmp/seeds_$code.txt" )
+    sudo -u ubuntu .venv/bin/python crawl.py --association "$code" \
+        --seeds-file "/tmp/seeds_$code.txt" --db "frontier_$code.db" --add-seeds-only
+    rm -f "/tmp/seeds_$code.txt" ;;
+  esac
   if [ $i -eq 0 ]; then
     systemctl enable --now "crawl@$code"
   else

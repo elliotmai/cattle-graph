@@ -102,6 +102,23 @@ def main() -> int:
     regs = {p["regNumber"] for p in prog}
     check("offspring 372766 found", "372766" in regs, True)
 
+    print("\nred angus (RedsPro)")
+    import redangus
+    rrec, rn = redangus.parse_animal(read("RED_1002732_animal.html"), "1002732")
+    check("red name", rrec["name"], "RAKESTRAW'S RED NEMISIS")
+    check("red sex", rrec["sex"], "M")
+    check("red dob", rrec["dob"], "2004-04-12")
+    check("red sire", rrec["sire"]["regNumber"], "655621")
+    check("red dam", rrec["dam"]["regNumber"], "814046")
+    check("red ancestors", sorted(n["regNumber"] for n in rn),
+          ["348319", "407094", "532901", "571848", "655621", "814046"])
+    check("red CED epd", rrec["epds"].get("CED"), 10.0)
+    try:
+        redangus.parse_animal(read("RED_99999999_missing.html"), "99999999")
+        check("red missing raises", False, True)
+    except db.AnimalNotFound:
+        check("red missing raises", True, True)
+
     print("\ngelbvieh prefixed numbers")
     cell = db.parse_ancestor_cell("AMAN10988296 [ 71-B87 ] G D A R TRAVELER 71 -- AMF CAF")
     check("prefixed ancestor reg", cell["regNumber"], "AMAN10988296")

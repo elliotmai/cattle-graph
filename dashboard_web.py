@@ -88,6 +88,8 @@ ASSOCIATIONS = [
     ("SGBI",  "Santa Gertrudis", "400000"),
     # Gelbvieh (tank breed): numbers are AMGV-prefixed on the site, bare here.
     ("GELB",  "Gelbvieh",    "1500000"),
+    # Red Angus via RedsPro (redangus.py): one request per animal, ancestors only.
+    ("RED",   "Red Angus",   "1002732"),
     # herdbook.org, not DigitalBeef (simmental.py). Ancestors only from a seed;
     # ASA numbers are sequential, so --enumerate fills in the rest.
     ("SIMM",  "Simmental",   "3561070"),
