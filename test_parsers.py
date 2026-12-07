@@ -142,6 +142,18 @@ def main() -> int:
     check("char progeny relation", any(n["relation"] == "progeny" for n in cn), True)
     check("char key", charolais.find_key(read("CHAR_search_results.html"), "EM908904") is not None, True)
 
+    print("\nhereford (MyHerd guest search)")
+    import hereford, json as _json
+    hrec, hn = hereford.parse_animal(_json.loads(read("HERF_43916595_pieces.json")), "43916595")
+    check("herf name", hrec["name"], "H FHF RITA 8444 ET")
+    check("herf sex", hrec["sex"], "F")
+    check("herf dob", hrec["dob"], "2018-02-19")
+    check("herf sire", hrec["sire"]["regNumber"], "43385145")
+    check("herf dam name", hrec["dam"]["name"], "FHF 3027 RITA 5Y")
+    check("herf WW epd", hrec["epds"].get("WW"), 56.0)
+    check("herf WW acc", hrec["attributes"]["epd_accuracy"].get("WW"), 0.49)
+    check("herf neighbors", sorted({n["relation"] for n in hn}), ["dam", "progeny", "sire"])
+
     print()
     if failures:
         print(f"{len(failures)} FAILED: {', '.join(failures)}")

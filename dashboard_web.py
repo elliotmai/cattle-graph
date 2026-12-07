@@ -94,6 +94,8 @@ ASSOCIATIONS = [
     ("BBU",   "Beefmaster",  "C1147100"),
     # Charolais via AICA's public search (charolais.py): two requests per animal.
     ("CHAR",  "Charolais",   "M982387"),
+    # Hereford via MyHerd's guest animal search (hereford.py): four requests per animal.
+    ("HERF",  "Hereford",    "43916595"),
     # herdbook.org, not DigitalBeef (simmental.py). Ancestors only from a seed;
     # ASA numbers are sequential, so --enumerate fills in the rest.
     ("SIMM",  "Simmental",   "3561070"),

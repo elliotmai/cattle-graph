@@ -49,6 +49,7 @@ from datetime import datetime, timezone
 import digitalbeef as db
 import angus
 import charolais
+import hereford
 import redangus
 import simmental
 from loader import norm_defect_status
@@ -158,6 +159,11 @@ def scrape_dispatch(assoc, reg, session, args, html_store=None):
         record, neighbors = simmental.scrape_animal(
             reg, session, timeout=args.timeout, save_html_dir=args.save_html,
             html_store=html_store)
+        return record["source_url"], record, neighbors
+    if assoc.upper() == hereford.ASSOC:
+        record, neighbors = hereford.scrape_animal(
+            reg, session, timeout=args.timeout, save_html_dir=args.save_html,
+            html_store=html_store, fetch_progeny=not args.no_progeny)
         return record["source_url"], record, neighbors
     if assoc.upper() == charolais.ASSOC:
         record, neighbors = charolais.scrape_animal(
@@ -461,6 +467,7 @@ def run(args) -> int:
                    else simmental.representative_url(reg) if assoc.upper() == simmental.ASSOC
                    else redangus.representative_url(reg) if assoc.upper() == redangus.ASSOC
                    else charolais.representative_url(reg) if assoc.upper() == charolais.ASSOC
+                   else hereford.representative_url(reg) if assoc.upper() == hereford.ASSOC
                    else db.animal_url(assoc, reg))
             if robots and not robots.allowed(url):
                 log.warning("robots.txt disallows %s — skipping.", url)
