@@ -149,11 +149,50 @@ def project(path: str) -> dict | None:
 
     # An association that has never crawled anything (ANGUS, blocked by a JS
     # challenge angus.py cannot clear) would sit on the board as a permanently
-    # red card nobody can act on. Leave it off until it actually runs.
+    # red card nobody can act on. Leave it off until it actually runs. A breed
+    # that is merely seeded and waiting is a different thing: queued_board()
+    # publishes that one as "queued".
     if not board["done"] and board["state"] != "running":
         return None
 
     return {k: v for k, v in board.items() if k in ALLOWED}
+
+
+def queued_boards(published: set[str]) -> list[dict]:
+    """Seeded breeds that have not started: a frontier file with work in it
+    and no board yet. Published as state "queued" so the board can show the
+    whole line-up (add_breeds.sh starts the later ones 45 minutes apart).
+
+    Only a count of pending numbers leaves the box. A breed whose status file
+    says it is blocked is left off, as before.
+    """
+    import sqlite3
+    out = []
+    for path in sorted(glob.glob(f"{APP_DIR}/frontier_*.db")):
+        code = os.path.basename(path)[len("frontier_"):-len(".db")].upper()
+        # Backup copies (frontier_MAINE.before-number-cleanup.db) are not breeds.
+        if not code.isalpha() or code in published:
+            continue
+        try:
+            with open(os.path.join(APP_DIR, f"status_{code}.json"), encoding="utf-8") as f:
+                if (json.load(f).get("state") or "") == "blocked":
+                    continue
+        except (OSError, ValueError):
+            pass
+        try:
+            con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=1)
+            try:
+                pending = con.execute(
+                    "SELECT COUNT(*) FROM queue WHERE status='pending'").fetchone()[0]
+            finally:
+                con.close()
+        except sqlite3.Error:
+            continue
+        if pending:
+            out.append({"association": code, "state": "queued", "done": 0,
+                        "pending": int(pending), "failed": 0, "skipped": 0,
+                        "rate_per_min": 0, "pct": 0})
+    return out
 
 
 def main() -> int:
@@ -166,6 +205,7 @@ def main() -> int:
     args = ap.parse_args()
 
     boards = [b for b in (project(p) for p in sorted(glob.glob(f"{APP_DIR}/status_*.json"))) if b]
+    boards += queued_boards({b["association"] for b in boards})
 
     usage = shutil.disk_usage(APP_DIR)
     payload = {

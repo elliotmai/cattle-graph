@@ -88,6 +88,18 @@ ASSOCIATIONS = [
     ("SGBI",  "Santa Gertrudis", "400000"),
     # Gelbvieh (tank breed): numbers are AMGV-prefixed on the site, bare here.
     ("GELB",  "Gelbvieh",    "1500000"),
+    # Red Angus via RedsPro (redangus.py): one request per animal, ancestors only.
+    ("RED",   "Red Angus",   "1002732"),
+    # Beefmaster needs no login on DigitalBeef; seed from its public sire PDF.
+    ("BBU",   "Beefmaster",  "C1147100"),
+    # Belted Galloway (BGS) on DigitalBeef, public search; seed parses.
+    ("BELT",  "Belted Galloway", "50000"),
+    # Charolais via AICA's public search (charolais.py): two requests per animal.
+    ("CHAR",  "Charolais",   "M982387"),
+    # Tarentaise on the same CGEN software as AICA (tarentaise.py).
+    ("TAUS",  "Tarentaise",  "230820"),
+    # Hereford via MyHerd's guest animal search (hereford.py): four requests per animal.
+    ("HERF",  "Hereford",    "43916595"),
     # herdbook.org, not DigitalBeef (simmental.py). Ancestors only from a seed;
     # ASA numbers are sequential, so --enumerate fills in the rest.
     ("SIMM",  "Simmental",   "3561070"),
@@ -117,8 +129,9 @@ def log_path(n):      return os.path.join(HERE, f"crawl_{n}.log")
 
 
 _BREED_NAMES = {"GELB": "Gelbvieh", "RED": "Red Angus", "HERF": "Hereford",
-                "BRAH": "Brahman", "SGBI": "Santa Gertrudis", "BBU": "Beefmaster",
-                "ANGUSHB": "Angus"}
+                "BRAH": "Brahman", "SGBI": "Santa Gertrudis", "BBU": "Beefmaster", "CHAR": "Charolais",
+                "TAUS": "Tarentaise", "BELT": "Belted Galloway",
+                "ANGUSHB": "Angus", "AKAU": "Akaushi"}
 
 
 def discover_breeds():
@@ -897,6 +910,58 @@ def run_script(script, label):
 
 # ---------------- HTTP ----------------
 
+# Breeds we know about but deliberately do not crawl. Shown as "held" cards.
+HELD = [("JERS", "Jersey",
+         "Held on purpose: the registry only answers browser-looking clients, "
+         "and we do not get around that.")]
+
+_err_cache: dict = {}   # code -> (time, summary)
+
+
+def breed_errors(code, ttl=60):
+    """Top failure reasons from a breed's local frontier file (SQLite, no Postgres).
+
+    Cached for a minute and read-only, so the 3-second page refresh never
+    touches the crawler's database more than once a minute per breed.
+    """
+    hit = _err_cache.get(code)
+    if hit and time.time() - hit[0] < ttl:
+        return hit[1]
+    out = []
+    path = frontier_path(code)
+    if os.path.exists(path):
+        try:
+            import sqlite3
+            con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=1)
+            try:
+                rows = con.execute(
+                    "SELECT substr(COALESCE(last_error,'unknown'),1,90), COUNT(*) FROM queue "
+                    "WHERE status='failed' GROUP BY 1 ORDER BY 2 DESC LIMIT 3").fetchall()
+                out = [{"msg": m, "n": n} for m, n in rows]
+            finally:
+                con.close()
+        except Exception:
+            out = []
+    _err_cache[code] = (time.time(), out)
+    return out
+
+
+def breed_phase(state, st, cnt, records):
+    """One word for the whole breed: running, blocked, done, stopped or queued."""
+    if state == "running":
+        return "running"
+    if (st or {}).get("state") == "blocked":
+        return "blocked"
+    done, pending = cnt.get("done", 0), cnt.get("pending", 0)
+    if done and not pending:
+        return "done"
+    if not st and not records:
+        return "queued"
+    if not done and not records:
+        return "queued"
+    return "stopped"
+
+
 def build_status():
     discover_breeds()
     update_distinct()
@@ -935,7 +1000,17 @@ def build_status():
             "written": written,
             "loadable": loadable,
             "remaining": remaining,
+            "phase": breed_phase(state, st, st.get("counts", {}), records),
+            "updated_at": st.get("updated_at"),
+            "errors": breed_errors(code),
+            "note": "",
         })
+    for code, name, note in HELD:
+        cards.append({"code": code, "name": name, "state": "held", "phase": "held",
+                      "current": None, "counts": {}, "pct": 0, "rate": 0, "records": 0,
+                      "written": int((neo_stats.get("by_assoc") or {}).get(code, 0)),
+                      "loadable": 0, "remaining": 0, "updated_at": None,
+                      "errors": [], "note": note})
     tot = sum(c["loadable"] for c in cards)
     wrt = sum(c["written"] for c in cards)
     load_progress = {"written": wrt, "total": tot, "remaining": max(tot - wrt, 0),
@@ -1017,37 +1092,82 @@ PAGE = r"""<!DOCTYPE html>
 <title>Cattle Pipeline</title>
 <style>
   :root{
-    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --line:#2a3140;
-    --txt:#e6edf3; --dim:#8b949e; --accent:#3b82f6;
+    --bg:#0f1420; --panel:#161d2e; --panel2:#1d2639; --line:#2b3550;
+    --txt:#eaf0ff; --dim:#93a0bf; --accent:#6d8cff;
     --free:#22c55e; --carrier:#ef4444; --suspect:#f59e0b; --unknown:#6b7280;
+    --running:#2ee6a6; --queued:#a78bfa; --stopped:#8795b3; --blocked:#ff6b57;
+    --done:#4db8ff; --held:#64748b;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);
     font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:14px}
-  header{position:sticky;top:0;background:rgba(13,17,23,.9);backdrop-filter:blur(6px);
-    border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;z-index:5}
-  header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px}
+  [data-lucide],svg.lucide{width:16px;height:16px;stroke-width:2;vertical-align:-3px;flex:none}
+  header{position:sticky;top:0;background:rgba(15,20,32,.92);backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:5}
+  header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
   .spacer{flex:1}
   button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);
-    padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+    padding:0 12px;min-height:44px;border-radius:10px;cursor:pointer;font-size:13px;
+    display:inline-flex;align-items:center;gap:6px}
   button:hover{border-color:var(--accent)}
-  button.primary{background:var(--accent);border-color:var(--accent)}
+  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#0b1020;font-weight:600}
   button.ghost{background:transparent}
-  main{padding:20px;max-width:1200px;margin:0 auto}
-  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-  @media(max-width:760px){.grid{grid-template-columns:1fr}}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;
-    display:flex;flex-direction:column;gap:12px}
-  .card .top{display:flex;align-items:center;gap:10px}
-  .card h2{font-size:15px;margin:0;font-weight:600}
-  .badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
-  .badge.running{color:#c6f6d5;border-color:#22c55e55;background:#22c55e18}
-  .rate{margin-left:auto;color:var(--dim);font-size:12px}
+  main{padding:20px;max-width:1100px;margin:0 auto}
+  /* ---- summary ---- */
+  .sum{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+  .sum .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .sum .big b{font-size:40px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+  .sum .big span{color:var(--dim)}
+  .strip{display:flex;gap:3px;margin:14px 0 12px;height:12px}
+  .strip i{flex:1;border-radius:4px;background:var(--held);cursor:pointer;min-width:6px}
+  .fchips{display:flex;gap:8px;flex-wrap:wrap}
+  .fchip{border-radius:999px;padding:0 14px;gap:8px;background:transparent}
+  .fchip .d{width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .fchip b{font-variant-numeric:tabular-nums}
+  .fchip.on{background:var(--panel2);border-color:var(--c)}
+  .fchip.zero{opacity:.45}
+  .tot{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;color:var(--dim);font-size:13px}
+  .tot b{color:var(--txt);font-size:16px;font-variant-numeric:tabular-nums}
+  /* ---- toolbar ---- */
+  .bar2{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  .bar2 input,.bar2 select{background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:0 12px;min-height:44px;font-size:14px}
+  .bar2 input{flex:1;min-width:160px}
+  /* ---- breed rows ---- */
+  .breed{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);
+    border-radius:12px;margin-bottom:8px;--c:var(--held)}
+  .breed.running{--c:var(--running)} .breed.queued{--c:var(--queued)} .breed.stopped{--c:var(--stopped)}
+  .breed.blocked{--c:var(--blocked)} .breed.done{--c:var(--done)} .breed.held{--c:var(--held);border-left-style:dashed}
+  .brow{display:grid;grid-template-columns:20px minmax(120px,1.1fr) 92px minmax(100px,2fr) 110px 80px;
+    gap:12px;align-items:center;padding:0 14px;min-height:56px;cursor:pointer;width:100%;
+    background:none;border:0;border-radius:12px;color:inherit;text-align:left;font-size:14px}
+  .brow:hover{background:#ffffff08}
+  .brow .nm{font-weight:700;font-size:15px}
+  .brow .num{font-variant-numeric:tabular-nums;color:var(--dim);font-size:13px;text-align:right}
+  .brow .num b{color:var(--txt)}
+  .chev{transition:transform .15s;color:var(--dim)}
+  .breed.open .chev{transform:rotate(90deg)}
+  .pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;color:var(--c);
+    border:1px solid var(--c);text-align:center;display:inline-flex;gap:5px;align-items:center;justify-content:center}
+  .pill.running::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.25}}
+  @media(prefers-reduced-motion:reduce){.pill.running::before{animation:none}.chev{transition:none}}
   .bar{height:8px;background:var(--panel2);border-radius:999px;overflow:hidden}
-  .bar > i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#22c55e);width:0%}
-  .animal{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:78px}
+  .bar > i{display:block;height:100%;background:var(--c);width:0%}
+  .bbody{display:none;padding:2px 16px 16px 16px;border-top:1px solid var(--line)}
+  .breed.open .bbody{display:block}
+  .bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:14px 0}
+  .bgrid div{background:var(--panel2);border-radius:10px;padding:10px 12px}
+  .bgrid .k{color:var(--dim);font-size:12px}
+  .bgrid .v{font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .errs{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#ff6b5714;border:1px solid #ff6b5744;
+    color:#ffc9c0;font-size:12.5px}
+  .errs div{margin-top:3px;word-break:break-word}
+  .heldnote{color:var(--dim);margin:14px 0 4px;font-size:13px}
+  .animal{background:var(--panel2);border-radius:10px;padding:12px;min-height:64px}
   .animal .reg{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:600}
-  .animal .nm{font-weight:600;margin-left:6px}
+  .animal .nm2{font-weight:600;margin-left:6px}
   .animal .row{color:var(--dim);font-size:12.5px;margin-top:4px}
   .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
   .chip{font-size:10.5px;padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
@@ -1055,9 +1175,26 @@ PAGE = r"""<!DOCTYPE html>
   .Carrier{color:var(--carrier);border-color:#ef444455}
   .Suspect{color:var(--suspect);border-color:#f59e0b55}
   .Unknown{color:var(--unknown)}
-  .stats{display:flex;gap:16px;color:var(--dim);font-size:12px}
-  .stats b{color:var(--txt)}
-  .card .controls{display:flex;gap:8px}
+  .card .controls,.controls{display:flex;gap:8px;margin-top:12px}
+  .empty{padding:28px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:12px}
+  details.tools{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:16px}
+  details.tools > summary{cursor:pointer;padding:0 16px;min-height:52px;display:flex;align-items:center;
+    gap:8px;font-weight:700;list-style:none}
+  details.tools > summary::-webkit-details-marker{display:none}
+  details.tools[open] > summary{border-bottom:1px solid var(--line)}
+  details.tools .in{padding:16px}
+  .toolbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  @media(max-width:760px){
+    main{padding:12px}
+    header{padding:10px 12px;position:static}
+    #conn-label,.hl{display:none}
+    header button{min-width:44px;justify-content:center}
+    .sum .big b{font-size:34px}
+    .brow{grid-template-columns:20px 1fr auto;grid-template-areas:"c n p" ". b b" ". t t";
+      gap:6px 10px;padding:10px 12px}
+    .brow .c{grid-area:c}.brow .nm{grid-area:n}.brow .pill{grid-area:p}
+    .brow .barw{grid-area:b}.brow .tot2{grid-area:t;text-align:left}.brow .when,.brow .rate{display:none}
+  }
   .neo{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
   .neo h3{margin:0 0 12px;font-size:14px;font-weight:600}
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -1090,45 +1227,63 @@ PAGE = r"""<!DOCTYPE html>
   .seedbar .lbl{color:var(--dim);font-size:13px}
 </style>
 <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 </head>
 <body>
 <header>
-  <h1>🐂 Cattle Pipeline</h1>
-  <span id="conn" title="Neo4j"></span>
-  <span id="conn-label">Neo4j</span>
-  <button class="primary" onclick="post('/api/startall')">Start all</button>
-  <button onclick="post('/api/stopall')">Stop all</button>
+  <h1><i data-lucide="beef"></i> Cattle Pipeline</h1>
+  <span id="conn" title="Database"></span>
+  <span id="conn-label">Database</span>
   <div class="spacer"></div>
-  <button class="ghost" onclick="post('/api/schema')">Apply schema</button>
-  <button class="ghost" onclick="post('/api/load')">Load new now</button>
-  <button class="ghost" id="autobtn" onclick="post('/api/autoload')">Auto-load: on</button>
-  <button class="ghost" onclick="post('/api/reconcile')">Reconcile</button>
-  <button class="ghost" onclick="if(confirm('Delete all steers (castrated males) from the graph? New crawls/loads already skip them.'))post('/api/remove-steers')">Remove steers</button>
-  <button onclick="if(confirm('Wipe the graph, re-apply the schema, and reload every data_*.jsonl? This deletes the current graph and rebuilds it clean.'))post('/api/rebuild')">Rebuild graph</button>
+  <button class="primary" aria-label="Start all" onclick="post('/api/startall')"><i data-lucide="play"></i> <span class="hl">Start all</span></button>
+  <button aria-label="Stop all" onclick="if(confirm('Stop every crawler?'))post('/api/stopall')"><i data-lucide="square"></i> <span class="hl">Stop all</span></button>
 </header>
 <main>
-  <div class="seedbar">
-    <span class="lbl">Add seed to queue:</span>
-    <select id="seed-assoc">
-<!--BREED_OPTIONS-->
+  <section class="sum" id="sum" aria-live="polite"></section>
+  <div class="bar2">
+    <input id="q" type="search" placeholder="Find a breed" aria-label="Find a breed" oninput="render()">
+    <select id="sort" aria-label="Sort breeds" onchange="render()">
+      <option value="status">Sort: status</option>
+      <option value="progress">Sort: progress</option>
+      <option value="activity">Sort: last activity</option>
+      <option value="name">Sort: name</option>
     </select>
-    <input id="seed-reg" placeholder="registration # (e.g. MA430053)"
-           onkeydown="if(event.key==='Enter')addSeed()">
-    <button class="primary" onclick="addSeed()">Add to queue</button>
-    <span id="seed-note" class="note"></span>
+    <button onclick="openAll(true)"><i data-lucide="chevrons-down"></i> Expand all</button>
+    <button onclick="openAll(false)"><i data-lucide="chevrons-up"></i> Collapse all</button>
   </div>
-  <div class="grid" id="grid"></div>
+  <div id="grid"></div>
   <div class="neo" id="neo"></div>
-  <div class="neo">
-    <h3>Pedigree explorer</h3>
-    <div class="ge">
-      <input id="gq" placeholder="animal name, uid (CHIA:337003), or registration number"
-             onkeydown="if(event.key==='Enter')loadGraph()">
-      <button class="primary" onclick="loadGraph()">Show pedigree</button>
-      <span id="gnote" class="note"></span>
+  <details class="tools">
+    <summary><i data-lucide="wrench"></i> Tools</summary>
+    <div class="in">
+      <div class="toolbtns">
+        <button onclick="post('/api/schema')">Apply schema</button>
+        <button onclick="post('/api/load')">Load new now</button>
+        <button id="autobtn" onclick="post('/api/autoload')">Auto-load: on</button>
+        <button onclick="post('/api/reconcile')">Reconcile</button>
+        <button onclick="if(confirm('Delete all steers (castrated males) from the graph? New crawls/loads already skip them.'))post('/api/remove-steers')">Remove steers</button>
+        <button onclick="if(confirm('Wipe the graph, re-apply the schema, and reload every data_*.jsonl? This deletes the current graph and rebuilds it clean.'))post('/api/rebuild')">Rebuild graph</button>
+      </div>
+      <div class="seedbar">
+        <span class="lbl">Add seed to queue:</span>
+        <select id="seed-assoc">
+<!--BREED_OPTIONS-->
+        </select>
+        <input id="seed-reg" placeholder="registration # (e.g. MA430053)"
+               onkeydown="if(event.key==='Enter')addSeed()">
+        <button class="primary" onclick="addSeed()">Add to queue</button>
+        <span id="seed-note" class="note"></span>
+      </div>
+      <h3 style="margin:18px 0 10px;font-size:14px">Pedigree explorer</h3>
+      <div class="ge">
+        <input id="gq" placeholder="animal name, uid (CHIA:337003), or registration number"
+               onkeydown="if(event.key==='Enter')loadGraph()">
+        <button class="primary" onclick="loadGraph()">Show pedigree</button>
+        <span id="gnote" class="note"></span>
+      </div>
+      <div id="graph"></div>
     </div>
-    <div id="graph"></div>
-  </div>
+  </details>
 </main>
 <script>
 async function post(url){ await fetch(url,{method:'POST'}); tick(); }
@@ -1145,42 +1300,110 @@ async function addSeed(){
 async function ctl(url,code){ await fetch(url+'?assoc='+code,{method:'POST'}); tick(); }
 function esc(s){ return (s==null?'':(''+s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
 
+const PHASES=['running','blocked','stopped','queued','done','held'];
+const PHASE_LABEL={running:'Crawling',blocked:'Blocked',stopped:'Stopped',queued:'Queued',done:'Finished',held:'Held'};
+let DATA=[], FILTER=null, OPEN=new Set(JSON.parse(localStorage.getItem('openBreeds')||'[]'));
+const fmt=n=>(n||0).toLocaleString();
+function ago(iso){
+  if(!iso) return '';
+  const s=Math.max(0,(Date.now()-new Date(iso).getTime())/1000);
+  if(s<90) return Math.round(s)+'s ago';
+  if(s<5400) return Math.round(s/60)+'m ago';
+  if(s<172800) return Math.round(s/3600)+'h ago';
+  return Math.round(s/86400)+'d ago';
+}
+function toggle(code){
+  OPEN.has(code)?OPEN.delete(code):OPEN.add(code);
+  localStorage.setItem('openBreeds',JSON.stringify([...OPEN])); render();
+}
+function openAll(on){
+  OPEN=on?new Set(DATA.map(c=>c.code)):new Set();
+  localStorage.setItem('openBreeds',JSON.stringify([...OPEN])); render();
+}
+function setFilter(p){ FILTER=(FILTER===p?null:p); render(); }
+function jump(code){ FILTER=null; OPEN.add(code); render();
+  const el=document.getElementById('b-'+code); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); }
+
+function summary(){
+  const n={}; PHASES.forEach(p=>n[p]=0); DATA.forEach(c=>n[c.phase]=(n[c.phase]||0)+1);
+  const crawled=n.running+n.done+n.blocked+DATA.filter(c=>c.phase==='stopped').length;
+  const animals=DATA.reduce((a,c)=>a+(c.written||0),0);
+  const queue=DATA.reduce((a,c)=>a+((c.counts||{}).pending||0),0);
+  const strip=sortRows(DATA,'status').map(c=>`<i title="${esc(c.name)}: ${PHASE_LABEL[c.phase]}" style="background:var(--${c.phase})" onclick="jump('${c.code}')"></i>`).join('');
+  const chips=PHASES.filter(p=>p!=='held'||n.held).map(p=>`<button class="fchip ${FILTER===p?'on':''} ${n[p]?'':'zero'}" style="--c:var(--${p})" onclick="setFilter('${p}')" aria-pressed="${FILTER===p}"><span class="d"></span>${PHASE_LABEL[p]} <b>${n[p]}</b></button>`).join('');
+  return `<div class="big"><b>${DATA.length}</b><span>breeds. ${crawled} crawled so far, ${n.queued} waiting to start${n.blocked?`, <span style="color:var(--blocked)">${n.blocked} blocked</span>`:''}.</span></div>
+    <div class="strip">${strip}</div>
+    <div class="fchips">${chips}</div>
+    <div class="tot"><span><b>${fmt(animals)}</b> animals in the catalog</span><span><b>${fmt(queue)}</b> numbers queued across breeds</span></div>`;
+}
+const RANK={running:0,blocked:1,stopped:2,queued:3,done:4,held:5};
+function sortRows(rows,by){
+  const r=[...rows];
+  if(by==='name') r.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(by==='progress') r.sort((a,b)=>(b.pct||0)-(a.pct||0));
+  else if(by==='activity') r.sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
+  else r.sort((a,b)=>RANK[a.phase]-RANK[b.phase]||a.name.localeCompare(b.name));
+  return r;
+}
+
 function card(c){
-  const cur=c.current;
-  const cnt=c.counts||{};
-  let animal='<div class="row">— waiting —</div>';
+  const cur=c.current, cnt=c.counts||{}, open=OPEN.has(c.code);
+  const isRun=c.phase==='running';
+  let animal='<div class="row">Nothing in progress.</div>';
   if(cur){
     const chips=(cur.defects||[]).filter(d=>d.status&&d.status!=='Unknown')
       .map(d=>`<span class="chip ${esc(d.status)}">${esc(d.code)} ${esc(d.status)}</span>`).join('');
-    animal=`<div><span class="reg">${esc(cur.reg)}</span><span class="nm">${esc(cur.name)||''}</span></div>
+    animal=`<div><span class="reg">${esc(cur.reg)}</span><span class="nm2">${esc(cur.name)||''}</span></div>
       <div class="row">color: ${esc(cur.color)||'—'} &nbsp;·&nbsp; dob: ${esc(cur.dob)||'—'} &nbsp;·&nbsp; sex: ${esc(cur.sex)||'—'}</div>
       <div class="chips">${chips}</div>`;
   }
-  const isRun=c.state==='running';
-  return `<div class="card">
-    <div class="top">
-      <h2>${esc(c.name)}</h2>
-      <span class="badge ${isRun?'running':''}">${esc(c.state)}</span>
-      <span class="rate">${isRun?(c.rate||0)+'/min':''}</span>
-    </div>
-    <div class="bar"><i style="width:${Math.min(c.pct||0,100)}%"></i></div>
-    <div class="animal">${animal}</div>
-    <div class="stats">
-      <span>done <b>${cnt.done||0}</b></span>
-      <span>pending <b>${cnt.pending||0}</b></span>
-      <span>failed <b>${cnt.failed||0}</b></span>
-      <span>records <b>${c.records||0}</b></span>
-    </div>
-    <div class="stats" style="opacity:.85">
-      <span>→ Neo4j <b>${c.written||0}</b> / ${c.loadable||0}</span>
-      <span><b>${c.remaining||0}</b> to write</span>
-    </div>
-    <div class="controls">
-      ${isRun?`<button onclick="ctl('/api/stop','${c.code}')">Stop</button>`
-             :`<button class="primary" onclick="ctl('/api/start','${c.code}')">Start</button>`}
+  const errs=(c.errors||[]).length?`<div class="errs"><b>Why numbers failed</b>${c.errors.map(e=>`<div>${e.n}× ${esc(e.msg)}</div>`).join('')}</div>`:'';
+  const blocked=c.phase==='blocked'?`<div class="errs"><b>Blocked.</b> The site refused several requests in a row, so this crawler stays down until access is sorted out.</div>`:'';
+  const ctl_=c.phase==='held'?`<div class="heldnote">${esc(c.note)}</div>`
+    :`<div class="controls">${isRun?`<button onclick="ctl('/api/stop','${c.code}')"><i data-lucide="square"></i> Stop</button>`
+      :`<button class="primary" onclick="ctl('/api/start','${c.code}')"><i data-lucide="play"></i> ${c.phase==='queued'?'Start now':'Start'}</button>`}</div>`;
+  const total=(cnt.done||0)+(cnt.pending||0);
+  const right=c.phase==='held'?'—':`<b>${fmt(cnt.done)}</b> / ${fmt(total)}`;
+  return `<div class="breed ${c.phase} ${open?'open':''}" id="b-${c.code}">
+    <button class="brow" onclick="toggle('${c.code}')" aria-expanded="${open}">
+      <i data-lucide="chevron-right" class="chev c"></i>
+      <span class="nm">${esc(c.name)}</span>
+      <span class="pill ${c.phase}">${PHASE_LABEL[c.phase]}</span>
+      <span class="barw"><div class="bar"><i style="width:${Math.min(c.pct||0,100)}%"></i></div></span>
+      <span class="num tot2">${right}</span>
+      <span class="num when">${isRun&&c.rate?c.rate+'/min':ago(c.updated_at)}</span>
+    </button>
+    <div class="bbody">
+      <div class="bgrid">
+        <div><div class="k">Numbers done</div><div class="v">${fmt(cnt.done)}</div></div>
+        <div><div class="k">Still queued</div><div class="v">${fmt(cnt.pending)}</div></div>
+        <div><div class="k">Failed</div><div class="v" style="${cnt.failed?'color:var(--blocked)':''}">${fmt(cnt.failed)}</div></div>
+        <div><div class="k">Records read</div><div class="v">${fmt(c.records)}</div></div>
+        <div><div class="k">In catalog</div><div class="v">${fmt(c.written)}</div></div>
+        <div><div class="k">Left to write</div><div class="v">${fmt(c.remaining)}</div></div>
+        <div><div class="k">Pace</div><div class="v">${isRun?(c.rate||0)+'/min':'—'}</div></div>
+        <div><div class="k">Last activity</div><div class="v" style="font-size:16px">${ago(c.updated_at)||'never'}</div></div>
+      </div>
+      ${blocked}${errs}
+      <div class="animal">${animal}</div>
+      ${ctl_}
     </div>
   </div>`;
 }
+
+function render(){
+  const q=(document.getElementById('q').value||'').trim().toLowerCase();
+  let rows=DATA.filter(c=>(!FILTER||c.phase===FILTER)&&(!q||c.name.toLowerCase().includes(q)||c.code.toLowerCase().includes(q)));
+  rows=sortRows(rows,document.getElementById('sort').value);
+  const fid=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.breed');
+  const focusId=fid?fid.id:null;
+  document.getElementById('sum').innerHTML=summary();
+  document.getElementById('grid').innerHTML=rows.length?rows.map(card).join('')
+    :'<div class="empty">No breeds match. Clear the search or pick another status.</div>';
+  if(window.lucide) lucide.createIcons();
+  if(focusId){ const b=document.querySelector('#'+focusId+' .brow'); if(b) b.focus(); }
+}
+let LASTSIG='';
 
 function neoPanel(n,load,ops,lp){
   const d=n.defects||{};
@@ -1197,10 +1420,10 @@ function neoPanel(n,load,ops,lp){
   const dupClass=(n.dup_groups>0)?'warn':'ok';
   const dupMsg=n.ok?(n.dup_groups>0?`⚠ ${n.dup_groups} duplicate group(s)`:'✓ no duplicate groups'):'';
   lp = lp || {written:0,total:0,remaining:0,pct:0};
-  const prog = `<div class="loadbar">Written to Neo4j: <b>${lp.written.toLocaleString()}</b> / ${lp.total.toLocaleString()} records
+  const prog = `<div class="loadbar">Written to the catalog: <b>${lp.written.toLocaleString()}</b> / ${lp.total.toLocaleString()} records
       &nbsp;·&nbsp; <b>${lp.remaining.toLocaleString()}</b> remaining (${lp.pct}%)</div>
     <div class="bar" style="margin-top:6px"><i style="width:${Math.min(lp.pct,100)}%"></i></div>`;
-  return `<h3>Graph (Neo4j) ${n.ok?'':'<span class="note">— '+esc(n.note)+'</span>'}</h3>
+  return `<h3>Catalog totals ${n.ok?'':'<span class="note">— '+esc(n.note)+'</span>'}</h3>
     ${prog}
     <div class="tiles" style="margin-top:14px">
       <div class="tile"><div class="k">Animals</div><div class="v">${n.animals||0}</div></div>
@@ -1217,14 +1440,15 @@ function neoPanel(n,load,ops,lp){
 async function tick(){
   try{
     const r=await fetch('/api/status'); const s=await r.json();
-    document.getElementById('grid').innerHTML=s.cards.map(card).join('');
+    const sig=Math.floor(Date.now()/60000)+JSON.stringify(s.cards);
+    if(sig!==LASTSIG){ LASTSIG=sig; DATA=s.cards; render(); }
     document.getElementById('neo').innerHTML=neoPanel(s.neo,s.load,s.ops,s.load_progress);
     const ab=document.getElementById('autobtn');
     if(ab){ ab.textContent='Auto-load: '+(s.auto_load?'on':'off'); ab.classList.toggle('primary',!!s.auto_load); }
     const conn=document.getElementById('conn'), cl=document.getElementById('conn-label');
     const up=!!(s.neo&&s.neo.ok);
-    if(conn){ conn.className=up?'up':'down'; conn.title='Neo4j: '+(up?'connected':((s.neo&&s.neo.note)||'disconnected')); }
-    if(cl){ cl.textContent=up?'Neo4j connected':'Neo4j disconnected'; }
+    if(conn){ conn.className=up?'up':'down'; conn.title='Catalog: '+(up?'connected':((s.neo&&s.neo.note)||'disconnected')); }
+    if(cl){ cl.textContent=up?'Catalog connected':'Catalog disconnected'; }
   }catch(e){}
 }
 let gnet=null;
@@ -1254,7 +1478,7 @@ async function loadGraph(){
     gnet.on('doubleClick',p=>{ if(p.nodes.length){ document.getElementById('gq').value=p.nodes[0]; loadGraph(); }});
   }catch(e){ note.textContent='error: '+e; }
 }
-tick(); setInterval(tick,1500);
+tick(); setInterval(()=>{ if(!document.hidden) tick(); },3000);
 </script>
 </body></html>"""
 

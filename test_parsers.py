@@ -102,6 +102,23 @@ def main() -> int:
     regs = {p["regNumber"] for p in prog}
     check("offspring 372766 found", "372766" in regs, True)
 
+    print("\nred angus (RedsPro)")
+    import redangus
+    rrec, rn = redangus.parse_animal(read("RED_1002732_animal.html"), "1002732")
+    check("red name", rrec["name"], "RAKESTRAW'S RED NEMISIS")
+    check("red sex", rrec["sex"], "M")
+    check("red dob", rrec["dob"], "2004-04-12")
+    check("red sire", rrec["sire"]["regNumber"], "655621")
+    check("red dam", rrec["dam"]["regNumber"], "814046")
+    check("red ancestors", sorted(n["regNumber"] for n in rn),
+          ["348319", "407094", "532901", "571848", "655621", "814046"])
+    check("red CED epd", rrec["epds"].get("CED"), 10.0)
+    try:
+        redangus.parse_animal(read("RED_99999999_missing.html"), "99999999")
+        check("red missing raises", False, True)
+    except db.AnimalNotFound:
+        check("red missing raises", True, True)
+
     print("\ngelbvieh prefixed numbers")
     cell = db.parse_ancestor_cell("AMAN10988296 [ 71-B87 ] G D A R TRAVELER 71 -- AMF CAF")
     check("prefixed ancestor reg", cell["regNumber"], "AMAN10988296")
@@ -112,6 +129,52 @@ def main() -> int:
     check("bare number kept", db.split_prefix("402303", "MAINE"), ("MAINE", "402303"))
     check("gelbvieh url prefix", "animal_registration=AMGV1500000" in db.animal_url("GELB", "1500000"), True)
     check("other url untouched", "animal_registration=402303" in db.animal_url("MAINE", "402303"), True)
+
+    print("\ncharolais (AICA search)")
+    import charolais
+    crec, cn = charolais.parse_animal(read("CHAR_EM908904_animal.html"), "EM908904")
+    check("char name", crec["name"], "BOY OUTLIER 812 ET PLD")
+    check("char sex", crec["sex"], "M")
+    check("char dob", crec["dob"], "2018-03-01")
+    check("char sire", crec["sire"]["regNumber"], "M846631")
+    check("char dam", crec["dam"]["regNumber"], "EF1186561")
+    check("char epd count", len(crec["epds"]), 11)
+    check("char progeny relation", any(n["relation"] == "progeny" for n in cn), True)
+    check("char key", charolais.find_key(read("CHAR_search_results.html"), "EM908904") is not None, True)
+
+    print("\ntarentaise (CGEN, label-based identity block)")
+    import tarentaise
+    trec, tn = tarentaise.parse_animal(read("TAUS_230820_animal.html"), "230820")
+    check("taus assoc", trec["association"], "TAUS")
+    check("taus name", trec["name"], "DW'S EYES TO PEARLS")
+    check("taus sex", trec["sex"], "F")
+    check("taus dob", trec["dob"], "2022-09-23")
+    check("taus horn", trec["horn_status"], "Polled")
+    check("taus percent", trec["breed_composition"][0]["percent"], 70.32)
+    check("taus empty RFID stays empty", trec["attributes"]["microchip"], None)
+    check("taus sire", trec["sire"]["regNumber"], "222555")
+    check("taus dam", trec["dam"]["regNumber"], "230288")
+    check("taus pedigree neighbors", len(tn), 8)
+    check("taus url", trec["source_url"].startswith("https://ncbe.cgenregistry.ca/tausa/"), True)
+    check("char unchanged by base param", crec["association"], "CHAR")
+
+    print("\nhereford (MyHerd guest search)")
+    import hereford, json as _json
+    hrec, hn = hereford.parse_animal(_json.loads(read("HERF_43916595_pieces.json")), "43916595")
+    check("herf name", hrec["name"], "H FHF RITA 8444 ET")
+    check("herf sex", hrec["sex"], "F")
+    check("herf dob", hrec["dob"], "2018-02-19")
+    check("herf sire", hrec["sire"]["regNumber"], "43385145")
+    check("herf dam name", hrec["dam"]["name"], "FHF 3027 RITA 5Y")
+    check("herf WW epd", hrec["epds"].get("WW"), 56.0)
+    check("herf WW acc", hrec["attributes"]["epd_accuracy"].get("WW"), 0.49)
+    check("herf neighbors", sorted({n["relation"] for n in hn}), ["dam", "progeny", "sire"])
+
+    print("\nbelted galloway pedigree (tr-S / tr-D rows, suffixed numbers)")
+    bsire, bdam, banc = db.parse_pedigree(read("BELT_50000_pedigree.html"), "BELT")
+    check("belt sire", bsire["regNumber"], "40623-B")
+    check("belt dam", bdam["regNumber"], "43711-B")
+    check("belt ancestors", len(banc), 59)
 
     print()
     if failures:

@@ -67,6 +67,8 @@ SUBDOMAIN_BY_CODE = {
     "BRAH": "brahman",
     "SGBI": "santagertrudis",
     "BBU": "beefmaster",
+    "BELT": "beltedgalloway",
+    "AKAU": "akaushi",
 }
 # Simmental, Red Angus, Hereford and Salers are NOT on DigitalBeef: their
 # subdomains redirect to www.digitalbeef.com and an animal URL there 404s
@@ -547,6 +549,33 @@ def parse_pedigree(html: str, association: str) -> tuple[Optional[dict], Optiona
         info = parse_ancestor_cell(_flat(td))
         if info and info["regNumber"] not in seen:
             seen.add(info["regNumber"])
+            ancestors.append(info)
+
+    # Some sites (Belted Galloway) draw a five-generation chart whose rows are
+    # id'd by their path from the animal: tr-S is the sire, tr-SD the sire's
+    # dam. Their numbers can be short or carry a letter ("3315", "40623-B"),
+    # which ANCESTOR_RE rejects, so read those rows directly. A bracketed
+    # prefix ("[GBA] 2189") marks another registry's number and is skipped.
+    for tr in soup.find_all("tr", id=re.compile(r"^tr-[SD]+$")):
+        link = tr.find("a")
+        if link is None:
+            continue
+        reg = _flat(link)
+        if not re.fullmatch(r"\d{1,9}(?:-?[A-Z])?", reg):
+            continue
+        rest = _flat(link.parent).replace(reg, "", 1).strip()
+        tat = re.search(r"\[([^\]]*)\]\s*$", rest)
+        name = re.sub(r"\s*\[[^\]]*\]\s*$", "", rest).strip() or None
+        info = {"regNumber": reg, "name": name,
+                "tattoo": (tat.group(1).strip() or None) if tat else None,
+                "defects": []}
+        path = tr["id"][3:]
+        if path in ("S", "D"):
+            label = "Sire" if path == "S" else "Dam"
+            if parents[label] is None:
+                parents[label] = {"association": assoc, "regNumber": reg, "name": name}
+        if reg not in seen:
+            seen.add(reg)
             ancestors.append(info)
 
     return parents["Sire"], parents["Dam"], ancestors

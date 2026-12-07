@@ -81,7 +81,7 @@ export function sparkline(points, key, { w = 240, h = 26 } = {}) {
   const xOf = (t) => 2 + ((t - t0) / span) * (w - 4);
   const yOf = (v) => h - 3 - ((v - lo) / (hi - lo)) * (h - 6);
   const last = pts[pts.length - 1];
-  const stroke = key === 'done' ? 'var(--rec)' : 'var(--rem)';
+  const stroke = key === 'pct' ? 'var(--tan)' : key === 'done' ? 'var(--rec)' : 'var(--rem)';
 
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" role="img" aria-hidden="true" focusable="false">
     <path d="${linePath(pts, xOf, yOf)}" fill="none" stroke="${stroke}"
@@ -99,7 +99,7 @@ const day = (t) => new Date(t * 1000).toLocaleDateString('en-US', { month: 'shor
  * `xAxis` only on the last panel of a stack -- the facets share an x domain, so
  * repeating the dates under each one is ink that says nothing new.
  */
-export function panel(points, key, { w = 560, h = 104, label = '', xAxis = false } = {}) {
+export function panel(points, key, { w = 560, h = 104, label = '', xAxis = false, fmt = compact, stroke: strokeOpt } = {}) {
   if (!points || points.length < 2) return '';
   const pts = seriesOf(points, key);
   const [lo, hi] = domain(pts.map((p) => p.v));
@@ -109,28 +109,28 @@ export function panel(points, key, { w = 560, h = 104, label = '', xAxis = false
   const xOf = (t) => m.l + ((t - t0) / span) * (w - m.l - m.r);
   const yOf = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (h - m.t - m.b);
   const last = pts[pts.length - 1];
-  const stroke = key === 'done' ? 'var(--rec)' : 'var(--rem)';
+  const stroke = strokeOpt ?? (key === 'done' ? 'var(--rec)' : 'var(--rem)');
 
   // Two or three lines: enough to read a slope against, few enough to stay
   // recessive on a 92px panel.
   const grid = ticks(lo, hi, 2).map((v) => `
     <line x1="${m.l}" y1="${round(yOf(v))}" x2="${w - m.r}" y2="${round(yOf(v))}"
       stroke="var(--rule)" stroke-width="1"/>
-    <text x="${m.l - 6}" y="${round(yOf(v)) + 3}" class="tick" text-anchor="end">${compact(v)}</text>`).join('');
+    <text x="${m.l - 6}" y="${round(yOf(v)) + 3}" class="tick" text-anchor="end">${fmt(v)}</text>`).join('');
 
   const dates = xAxis ? `
     <text x="${m.l}" y="${h - 4}" class="tick">${day(t0)}</text>
     <text x="${w - m.r}" y="${h - 4}" class="tick" text-anchor="end">${day(t1)}</text>` : '';
 
   return `<svg class="trend" data-key="${key}" viewBox="0 0 ${w} ${h}"
-      role="img" aria-label="${label} over time, ending at ${compact(last.v)}">
+      role="img" aria-label="${label} over time, ending at ${fmt(last.v)}">
     ${grid}
     ${dates}
     <path d="${linePath(pts, xOf, yOf)}" fill="none" stroke="${stroke}"
       stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${round(xOf(last.t))}" cy="${round(yOf(last.v))}" r="4"
       fill="${stroke}" stroke="var(--card)" stroke-width="2"/>
-    <text x="${w - m.r + 6}" y="${round(yOf(last.v)) + 3}" class="endlab">${compact(last.v)}</text>
+    <text x="${w - m.r + 6}" y="${round(yOf(last.v)) + 3}" class="endlab">${fmt(last.v)}</text>
     <line class="crosshair" x1="0" y1="${m.t}" x2="0" y2="${h - m.b}"
       stroke="var(--dim)" stroke-width="1" opacity="0"/>
   </svg>`;

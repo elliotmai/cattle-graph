@@ -48,7 +48,7 @@ test('a graph reading that has stopped advancing means loading has stopped', () 
 test('an unreachable graph is called out as such, not as a stopped loader', () => {
   const s = summarize([entry({ graph: { ...entry().graph, ok: false } })]);
   assert.equal(s.loading, false);
-  assert.match(renderHtml(s), /Neo4j is not answering/);
+  assert.match(renderHtml(s), /catalog database is not answering/);
 });
 
 test('a payload with no graph at all still renders the crawl', () => {
@@ -100,19 +100,18 @@ test('history becomes per-association and overall series', () => {
   assert.equal(s.series[39].done, 101950);
 });
 
-test('the charts are faceted, one scale per series, with a table twin', () => {
+test('one chart of percent recorded, with a table twin', () => {
   const html = renderHtml(summarize([entry()], history()));
-  // Two panels, not two lines on one plot: recorded near 100k and remaining
-  // near 250k on a shared scale would be two flat lines a third apart.
+  // Recorded and remaining are halves of one whole, so a single percent line
+  // replaces the two faceted panels.
   const panels = html.match(/svg class="trend"/g) ?? [];
-  assert.equal(panels.length, 2);
-  assert.match(html, /data-key="done"/);
-  assert.match(html, /data-key="pending"/);
+  assert.equal(panels.length, 1);
+  assert.match(html, /data-key="pct"/);
   // Tooltips enhance, never gate: the numbers are reachable without a pointer.
   assert.match(html, /Show the numbers/);
   assert.match(html, /<th>Recorded<\/th>/);
-  // And each card carries its own pair of sparklines.
-  assert.equal((html.match(/class="spark"/g) ?? []).length, 2);
+  // And each card carries one sparkline of its own percent.
+  assert.equal((html.match(/class="spark"/g) ?? []).length, 1);
 });
 
 test('one reading is not a trend', () => {
