@@ -11,9 +11,10 @@
 #   Simmental                         crawl@SIMM via herdbook (enumeration)
 #   Angus, Red Angus                  Angus lane only; angus.org stays off limits
 #   Brahman (and so Simbrah's half)   crawl@BRAH, added here
+#   Hereford                          crawl@HERF via MyHerd guest search (hereford.py)
 #   Charolais                         crawl@CHAR via search.charolaisusa.com (charolais.py)
 #   Jersey, Lowline,
-#   Simbrah, Wagyu, Hereford          no adapter yet: not on DigitalBeef (Wagyu's
+#   Simbrah, Wagyu                    no adapter yet: not on DigitalBeef (Wagyu's
 #                                     site says to contact the association)
 set -euo pipefail
 cd /opt/cattle-graph
@@ -24,7 +25,7 @@ STUB_SEED_BREEDS="${STUB_SEED_BREEDS:-RED}"
 # load shows up on the board before the next breed adds to it.
 # Gelbvieh relies on digitalbeef.py's AMGV prefix handling. Beefmaster answers
 # without a login (seed C1147100 is a trait-leader sire from its public PDF).
-[ ${#pairs[@]} -eq 0 ] && pairs=(BRAH:300000 SGBI:400000 GELB:1500000 RED:1002732 BBU:C1147100 CHAR:M982387)
+[ ${#pairs[@]} -eq 0 ] && pairs=(BRAH:300000 SGBI:400000 GELB:1500000 RED:1002732 BBU:C1147100 CHAR:M982387 HERF:43916595)
 codes=()
 i=0
 for pair in "${pairs[@]}"; do
