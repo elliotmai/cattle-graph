@@ -92,6 +92,8 @@ ASSOCIATIONS = [
     ("RED",   "Red Angus",   "1002732"),
     # Beefmaster needs no login on DigitalBeef; seed from its public sire PDF.
     ("BBU",   "Beefmaster",  "C1147100"),
+    # Charolais via AICA's public search (charolais.py): two requests per animal.
+    ("CHAR",  "Charolais",   "M982387"),
     # herdbook.org, not DigitalBeef (simmental.py). Ancestors only from a seed;
     # ASA numbers are sequential, so --enumerate fills in the rest.
     ("SIMM",  "Simmental",   "3561070"),
@@ -121,7 +123,7 @@ def log_path(n):      return os.path.join(HERE, f"crawl_{n}.log")
 
 
 _BREED_NAMES = {"GELB": "Gelbvieh", "RED": "Red Angus", "HERF": "Hereford",
-                "BRAH": "Brahman", "SGBI": "Santa Gertrudis", "BBU": "Beefmaster",
+                "BRAH": "Brahman", "SGBI": "Santa Gertrudis", "BBU": "Beefmaster", "CHAR": "Charolais",
                 "ANGUSHB": "Angus"}
 
 
