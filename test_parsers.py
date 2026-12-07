@@ -142,6 +142,22 @@ def main() -> int:
     check("char progeny relation", any(n["relation"] == "progeny" for n in cn), True)
     check("char key", charolais.find_key(read("CHAR_search_results.html"), "EM908904") is not None, True)
 
+    print("\ntarentaise (CGEN, label-based identity block)")
+    import tarentaise
+    trec, tn = tarentaise.parse_animal(read("TAUS_230820_animal.html"), "230820")
+    check("taus assoc", trec["association"], "TAUS")
+    check("taus name", trec["name"], "DW'S EYES TO PEARLS")
+    check("taus sex", trec["sex"], "F")
+    check("taus dob", trec["dob"], "2022-09-23")
+    check("taus horn", trec["horn_status"], "Polled")
+    check("taus percent", trec["breed_composition"][0]["percent"], 70.32)
+    check("taus empty RFID stays empty", trec["attributes"]["microchip"], None)
+    check("taus sire", trec["sire"]["regNumber"], "222555")
+    check("taus dam", trec["dam"]["regNumber"], "230288")
+    check("taus pedigree neighbors", len(tn), 8)
+    check("taus url", trec["source_url"].startswith("https://ncbe.cgenregistry.ca/tausa/"), True)
+    check("char unchanged by base param", crec["association"], "CHAR")
+
     print("\nhereford (MyHerd guest search)")
     import hereford, json as _json
     hrec, hn = hereford.parse_animal(_json.loads(read("HERF_43916595_pieces.json")), "43916595")

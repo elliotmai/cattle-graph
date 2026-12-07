@@ -49,6 +49,7 @@ from datetime import datetime, timezone
 import digitalbeef as db
 import angus
 import charolais
+import tarentaise
 import hereford
 import redangus
 import simmental
@@ -167,6 +168,11 @@ def scrape_dispatch(assoc, reg, session, args, html_store=None):
         return record["source_url"], record, neighbors
     if assoc.upper() == charolais.ASSOC:
         record, neighbors = charolais.scrape_animal(
+            reg, session, timeout=args.timeout, save_html_dir=args.save_html,
+            html_store=html_store, fetch_progeny=not args.no_progeny)
+        return record["source_url"], record, neighbors
+    if assoc.upper() == tarentaise.ASSOC:
+        record, neighbors = tarentaise.scrape_animal(
             reg, session, timeout=args.timeout, save_html_dir=args.save_html,
             html_store=html_store, fetch_progeny=not args.no_progeny)
         return record["source_url"], record, neighbors
@@ -467,6 +473,7 @@ def run(args) -> int:
                    else simmental.representative_url(reg) if assoc.upper() == simmental.ASSOC
                    else redangus.representative_url(reg) if assoc.upper() == redangus.ASSOC
                    else charolais.representative_url(reg) if assoc.upper() == charolais.ASSOC
+                   else tarentaise.representative_url(reg) if assoc.upper() == tarentaise.ASSOC
                    else hereford.representative_url(reg) if assoc.upper() == hereford.ASSOC
                    else db.animal_url(assoc, reg))
             if robots and not robots.allowed(url):

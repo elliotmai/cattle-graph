@@ -62,14 +62,16 @@ def _check(resp: requests.Response) -> requests.Response:
     return resp
 
 
-def _hidden(session: requests.Session, timeout: int, refresh: bool = False) -> dict:
-    cached = getattr(session, "_char_hidden", None)
-    if cached and not refresh:
-        return cached
-    soup = BeautifulSoup(_check(session.get(SEARCH_URL, timeout=timeout)).text, "html.parser")
+def _hidden(session: requests.Session, timeout: int, refresh: bool = False,
+            base: str = BASE) -> dict:
+    cache = session.__dict__.setdefault("_cgen_hidden", {})
+    if base in cache and not refresh:
+        return cache[base]
+    soup = BeautifulSoup(
+        _check(session.get(f"{base}/Animal_Search.aspx", timeout=timeout)).text, "html.parser")
     fields = {i["name"]: i.get("value", "")
               for i in soup.find_all("input", {"type": "hidden"}) if i.get("name")}
-    session._char_hidden = fields
+    cache[base] = fields
     return fields
 
 
@@ -93,36 +95,59 @@ def find_key(html: str, reg: str) -> Optional[str]:
     return None
 
 
-def fetch_animal(reg: str, session: requests.Session, timeout: int = 30) -> tuple[str, str]:
+def fetch_animal(reg: str, session: requests.Session, timeout: int = 30,
+                 base: str = BASE, assoc: str = ASSOC) -> tuple[str, str]:
     reg = str(reg).strip().upper()
+    search_url = f"{base}/Animal_Search.aspx"
     html = None
     for attempt in (0, 1):
-        data = dict(_hidden(session, timeout, refresh=bool(attempt)))
+        data = dict(_hidden(session, timeout, refresh=bool(attempt), base=base))
         data[FIELD] = reg
         data["ctl00$MainContent$anischbut.x"] = "5"
         data["ctl00$MainContent$anischbut.y"] = "5"
-        resp = session.post(SEARCH_URL, data=data, timeout=timeout)
+        resp = session.post(search_url, data=data, timeout=timeout)
         if resp.status_code in (403, 429):
             _check(resp)
         if resp.status_code == 200 and "Your Search Returned" in resp.text:
             html = resp.text
             break
     if html is None:
-        raise AnimalNotFound(f"{ASSOC}:{reg} — search did not answer")
+        raise AnimalNotFound(f"{assoc}:{reg} — search did not answer")
     key = find_key(html, reg)
     if not key:
-        raise AnimalNotFound(f"{ASSOC}:{reg} — no result card for that number")
-    url = f"{BASE}/Anilk.aspx?Anikey={quote(key, safe='')}"
+        raise AnimalNotFound(f"{assoc}:{reg} — no result card for that number")
+    url = f"{base}/Anilk.aspx?Anikey={quote(key, safe='')}"
     return url, _check(session.get(url, timeout=timeout)).text
+
+
+# Some CGEN sites (Tarentaise) render the identity block without the element
+# ids AICA's has, so each field falls back to the text that follows its label.
+LABELS = {
+    "regnum": "Registration#:", "name": "Name:", "birthdate": "Birth Date:",
+    "sex": "Sex:", "hpsfmt": "HPS:", "bcolorfmt": "Color:", "book": "Book:",
+    "fractionfmt": "Fraction:", "status": "Status:", "tattoo": "ID:",
+    "chip": "RFID:", "forreg": "Foreign #:",
+}
 
 
 def _span(soup: BeautifulSoup, sid: str) -> Optional[str]:
     el = soup.find(id=f"MainContent_{sid}")
-    return _clean(el.get_text(" ")) if el else None
+    if el is not None:
+        return _clean(el.get_text(" "))
+    label = LABELS.get(sid)
+    if not label:
+        return None
+    node = soup.find(string=lambda t: t and _clean(t) == label)
+    if node is None:
+        return None
+    nxt = node.find_next(string=lambda t: t and _clean(t))
+    text = _clean(nxt) if nxt else None
+    # An empty field (RFID:) is followed by the next label, not a value.
+    return None if text in LABELS.values() else text
 
 
 def _iso(text: Optional[str]) -> Optional[str]:
-    for fmt in ("%B %d, %Y", "%m/%d/%Y"):
+    for fmt in ("%B %d, %Y", "%B %d %Y", "%m/%d/%Y"):
         try:
             return datetime.strptime((text or "").strip(), fmt).date().isoformat()
         except ValueError:
@@ -136,11 +161,12 @@ def _member(grid) -> Optional[str]:
     return _clean(grid.get_text(" "))
 
 
-def parse_animal(html: str, reg_seed: str, url: str = "") -> tuple[dict, list[dict]]:
+def parse_animal(html: str, reg_seed: str, url: str = "", assoc: str = ASSOC,
+                 breed: str = "CH", base: str = BASE) -> tuple[dict, list[dict]]:
     soup = BeautifulSoup(html, "html.parser")
     reg = _span(soup, "regnum")
     if not reg:
-        raise AnimalNotFound(f"{ASSOC}:{reg_seed} — no identity block on the page")
+        raise AnimalNotFound(f"{assoc}:{reg_seed} — no identity block on the page")
 
     sex_text = (_span(soup, "sex") or "").upper()
     sex = "M" if sex_text.startswith("MALE") else "F" if sex_text.startswith("FEMALE") \
@@ -148,7 +174,9 @@ def parse_animal(html: str, reg_seed: str, url: str = "") -> tuple[dict, list[di
     frac = _span(soup, "fractionfmt")
     comp = []
     if frac and re.fullmatch(r"\d+/\d+", frac):
-        comp = [{"breed": "CH", "percent": round(float(Fraction(frac)) * 100, 3)}]
+        comp = [{"breed": breed, "percent": round(float(Fraction(frac)) * 100, 3)}]
+    elif frac and re.fullmatch(r"\d+(\.\d+)?", frac):
+        comp = [{"breed": breed, "percent": float(frac)}]
 
     tattoo = _span(soup, "tattoo")
     if tattoo:
@@ -160,7 +188,7 @@ def parse_animal(html: str, reg_seed: str, url: str = "") -> tuple[dict, list[di
         rr = _clean(r.get_text()) if r else None
         if not rr:
             return None
-        return {"association": ASSOC, "regNumber": rr, "name": _clean(n.get_text()) if n else None}
+        return {"association": assoc, "regNumber": rr, "name": _clean(n.get_text()) if n else None}
 
     sire, dam = slot("s"), slot("d")
     neighbors: list[dict] = []
@@ -169,7 +197,7 @@ def parse_animal(html: str, reg_seed: str, url: str = "") -> tuple[dict, list[di
     def add(r: Optional[str], relation: str) -> None:
         if r and r not in seen:
             seen.add(r)
-            neighbors.append({"association": ASSOC, "regNumber": r, "relation": relation})
+            neighbors.append({"association": assoc, "regNumber": r, "relation": relation})
 
     for s in ("s", "d"):
         p = slot(s)
@@ -199,7 +227,7 @@ def parse_animal(html: str, reg_seed: str, url: str = "") -> tuple[dict, list[di
                          "lab": cells[3], "date": cells[4]})
 
     record = {
-        "association": ASSOC,
+        "association": assoc,
         "regNumber": reg,
         "name": _span(soup, "name"),
         "sex": sex,
@@ -224,7 +252,7 @@ def parse_animal(html: str, reg_seed: str, url: str = "") -> tuple[dict, list[di
         },
         "sire": sire,
         "dam": dam,
-        "source_url": url or SEARCH_URL,
+        "source_url": url or f"{base}/Animal_Search.aspx",
         "scraped_at": datetime.now(timezone.utc).date().isoformat(),
     }
     return record, neighbors
@@ -232,17 +260,18 @@ def parse_animal(html: str, reg_seed: str, url: str = "") -> tuple[dict, list[di
 
 def scrape_animal(reg: str, session: requests.Session, timeout: int = 30,
                   save_html_dir: Optional[str] = None, html_store=None,
-                  fetch_progeny: bool = True) -> tuple[dict, list[dict]]:
-    url, html = fetch_animal(reg, session, timeout)
+                  fetch_progeny: bool = True, base: str = BASE, assoc: str = ASSOC,
+                  breed: str = "CH") -> tuple[dict, list[dict]]:
+    url, html = fetch_animal(reg, session, timeout, base=base, assoc=assoc)
     if html_store is not None:
-        html_store.save(ASSOC, reg, "animal", html)
+        html_store.save(assoc, reg, "animal", html)
     if save_html_dir:
         import os
         os.makedirs(save_html_dir, exist_ok=True)
-        with open(os.path.join(save_html_dir, f"{ASSOC}_{reg}_animal.html"),
+        with open(os.path.join(save_html_dir, f"{assoc}_{reg}_animal.html"),
                   "w", encoding="utf-8") as f:
             f.write(html)
-    record, neighbors = parse_animal(html, reg, url)
+    record, neighbors = parse_animal(html, reg, url, assoc=assoc, breed=breed, base=base)
     if not fetch_progeny:
         neighbors = [n for n in neighbors if n["relation"] != "progeny"]
     return record, neighbors

@@ -13,6 +13,8 @@
 #   Brahman (and so Simbrah's half)   crawl@BRAH, added here
 #   Hereford                          crawl@HERF via MyHerd guest search (hereford.py)
 #   Charolais                         crawl@CHAR via search.charolaisusa.com (charolais.py)
+#   Tarentaise                        crawl@TAUS via ncbe.cgenregistry.ca/tausa (tarentaise.py)
+#                                     sudo bash deploy/add_breeds.sh TAUS:230820
 #   Jersey, Lowline,
 #   Simbrah, Wagyu                    no adapter yet: not on DigitalBeef (Wagyu's
 #                                     site says to contact the association)

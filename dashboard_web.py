@@ -96,6 +96,8 @@ ASSOCIATIONS = [
     ("BELT",  "Belted Galloway", "50000"),
     # Charolais via AICA's public search (charolais.py): two requests per animal.
     ("CHAR",  "Charolais",   "M982387"),
+    # Tarentaise on the same CGEN software as AICA (tarentaise.py).
+    ("TAUS",  "Tarentaise",  "230820"),
     # Hereford via MyHerd's guest animal search (hereford.py): four requests per animal.
     ("HERF",  "Hereford",    "43916595"),
     # herdbook.org, not DigitalBeef (simmental.py). Ancestors only from a seed;
@@ -128,7 +130,7 @@ def log_path(n):      return os.path.join(HERE, f"crawl_{n}.log")
 
 _BREED_NAMES = {"GELB": "Gelbvieh", "RED": "Red Angus", "HERF": "Hereford",
                 "BRAH": "Brahman", "SGBI": "Santa Gertrudis", "BBU": "Beefmaster", "CHAR": "Charolais",
-                "BELT": "Belted Galloway",
+                "TAUS": "Tarentaise", "BELT": "Belted Galloway",
                 "ANGUSHB": "Angus", "AKAU": "Akaushi"}
 
 
