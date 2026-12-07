@@ -154,6 +154,12 @@ def main() -> int:
     check("herf WW acc", hrec["attributes"]["epd_accuracy"].get("WW"), 0.49)
     check("herf neighbors", sorted({n["relation"] for n in hn}), ["dam", "progeny", "sire"])
 
+    print("\nbelted galloway pedigree (tr-S / tr-D rows, suffixed numbers)")
+    bsire, bdam, banc = db.parse_pedigree(read("BELT_50000_pedigree.html"), "BELT")
+    check("belt sire", bsire["regNumber"], "40623-B")
+    check("belt dam", bdam["regNumber"], "43711-B")
+    check("belt ancestors", len(banc), 59)
+
     print()
     if failures:
         print(f"{len(failures)} FAILED: {', '.join(failures)}")
