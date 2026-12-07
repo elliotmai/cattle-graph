@@ -175,6 +175,9 @@ def main() -> int:
     check("belt sire", bsire["regNumber"], "40623-B")
     check("belt dam", bdam["regNumber"], "43711-B")
     check("belt ancestors", len(banc), 59)
+    check("belt url drops registry letter", "animal_registration=40623&" in db.animal_url("BELT", "40623-B") + "&", True)
+    check("belt tab url drops registry letter", "a=15448&" in db.tab_url("BELT", "15448-D", "_pedigree"), True)
+    check("belt keeps 1091B", "animal_registration=1091B" in db.animal_url("BELT", "1091B"), True)
 
     print()
     if failures:
