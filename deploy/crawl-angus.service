@@ -44,7 +44,6 @@ ExecStart=/opt/cattle-graph/.venv/bin/python /opt/cattle-graph/crawl.py \
     --skip-steers \
     --no-epds \
     --max-depth 0 \
-    --html-store /opt/cattle-graph/html \
     --delay 4 \
     --min-delay 3 \
     --idle-wait 900 \
