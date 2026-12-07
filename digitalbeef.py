@@ -67,6 +67,7 @@ SUBDOMAIN_BY_CODE = {
     "BRAH": "brahman",
     "SGBI": "santagertrudis",
     "BBU": "beefmaster",
+    "AKAU": "akaushi",
 }
 # Simmental, Red Angus, Hereford and Salers are NOT on DigitalBeef: their
 # subdomains redirect to www.digitalbeef.com and an animal URL there 404s
