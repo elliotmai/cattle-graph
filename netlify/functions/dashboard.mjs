@@ -265,7 +265,7 @@ function trend(s) {
   // two halves of the same whole, so one number carries both; the tooltip and
   // the table below still give the raw counts.
   return `<figure class="panel chart">
-    <figcaption>Share of the known herd recorded, last ${esc(span)}</figcaption>
+    <figcaption>Share of animals found so far that are recorded, last ${esc(span)}</figcaption>
     <div class="plot">
       ${panel(withPct(pts), 'pct', { label: 'Percent recorded', xAxis: true, fmt: pctLabel, stroke: 'var(--tan)', h: 130 })}
       <div class="tip" hidden></div>
@@ -274,7 +274,7 @@ function trend(s) {
     <details class="numbers">
       <summary>Show the numbers</summary>
       <div class="tscroll"><table>
-        <thead><tr><th>Time</th><th>Recorded</th><th>Remaining</th></tr></thead>
+        <thead><tr><th>Time</th><th>Recorded</th><th>Found, not yet read</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </details>
@@ -333,14 +333,14 @@ function card(b) {
       </summary>
 
       <div class="card-body">
-        <p class="meta"><b>${pct(p)}%</b> of known herd</p>
+        <p class="meta"><b>${pct(p)}%</b> of the animals found so far</p>
         ${sparkline(withPct(b.series), 'pct', { h: 30 })}
 
         <dl class="figures">
           <div><dt>Recorded</dt><dd>${num(b.done)}</dd></div>
-          <div><dt>Remaining</dt><dd>${num(b.pending)}</dd></div>
+          <div><dt>Found, not yet read</dt><dd>${num(b.pending)}</dd></div>
           <div><dt>Rate</dt><dd>${rate.toFixed(1)}${unit('/min')}</dd></div>
-          <div><dt>Time left</dt><dd>${dur(b.etaDays)}</dd></div>
+          <div><dt>Time to read the found</dt><dd>${dur(b.etaDays)}</dd></div>
           <div><dt>In graph</dt><dd>${b.graphed !== null ? num(b.graphed) : '&mdash;'}</dd></div>
           <div><dt>To load</dt><dd>${b.behind !== null ? num(b.behind) : '&mdash;'}</dd></div>
         </dl>
@@ -753,12 +753,17 @@ export function renderHtml(s) {
   <header class="sect"><h2>The crawl</h2>
     <span class="label">${esc(updated(s.publishAgeSec))}</span></header>
 
+  <p class="panel note" id="count-note"><b>These are not head counts.</b> Every number here is
+    animals we have found so far by tracing pedigrees. "Found, not yet read" is the part of that
+    list the crawler has not opened yet, and it grows whenever a page names a new ancestor or
+    offspring. The real herd for each breed is larger.</p>
+
   <div class="stack">
     <dl class="panel totals">
       <div><dt>Recorded</dt><dd>${num(s.totals.done)}</dd></div>
-      <div><dt>Remaining</dt><dd>${num(s.totals.pending)}</dd></div>
-      <div><dt>Complete</dt><dd>${pct(pctTotal)}%</dd></div>
-      <div class="eta"><dt>Time left</dt><dd>${dur(s.etaDaysOverall)}</dd></div>
+      <div><dt>Found, not yet read</dt><dd>${num(s.totals.pending)}</dd></div>
+      <div><dt>Of those found</dt><dd>${pct(pctTotal)}%</dd></div>
+      <div class="eta"><dt>Time to read the found</dt><dd>${dur(s.etaDaysOverall)}</dd></div>
       ${s.totals.failed ? `<div><dt>Failed</dt><dd class="alert">${num(s.totals.failed)}</dd></div>` : ''}
       ${s.disk ? `<div><dt>Disk free</dt><dd>${esc(s.disk.free_gb)}${unit(' GB')}</dd></div>` : ''}
     </dl>
@@ -912,7 +917,7 @@ export function renderHtml(s) {
       tip.appendChild(when);
       var tot = p[1] + p[2];
       [['rec', 'Complete', tot ? (p[1] / tot * 100).toFixed(1) + '%' : '0%'],
-       ['rec', 'Recorded', p[1]], ['rem', 'Remaining', p[2]]].forEach(function (row) {
+       ['rec', 'Recorded', p[1]], ['rem', 'Found, not yet read', p[2]]].forEach(function (row) {
         var r = document.createElement('div');
         r.className = 'tr';
         var k = document.createElement('i');
