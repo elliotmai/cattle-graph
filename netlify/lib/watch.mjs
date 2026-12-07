@@ -29,7 +29,7 @@ export const BREED_NAMES = {
   CHIA: 'Chianina', MAINE: 'Maine-Anjou', SHORT: 'Shorthorn', SIMM: 'Simmental',
   LIMI: 'Limousin', BRAUN: 'Braunvieh', GELB: 'Gelbvieh', ANGUS: 'Angus',
   RED: 'Red Angus', HERF: 'Hereford', BRAH: 'Brahman', SGBI: 'Santa Gertrudis',
-  BBU: 'Beefmaster', SALERS: 'Salers', ANGUSHB: 'Angus',
+  BBU: 'Beefmaster', BELT: 'Belted Galloway', SALERS: 'Salers', ANGUSHB: 'Angus',
 };
 export const breedName = (code) => BREED_NAMES[code] ?? code;
 
