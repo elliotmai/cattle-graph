@@ -170,7 +170,8 @@ def queued_boards(published: set[str]) -> list[dict]:
     out = []
     for path in sorted(glob.glob(f"{APP_DIR}/frontier_*.db")):
         code = os.path.basename(path)[len("frontier_"):-len(".db")].upper()
-        if code in published:
+        # Backup copies (frontier_MAINE.before-number-cleanup.db) are not breeds.
+        if not code.isalpha() or code in published:
             continue
         try:
             with open(os.path.join(APP_DIR, f"status_{code}.json"), encoding="utf-8") as f:
