@@ -130,6 +130,18 @@ def main() -> int:
     check("gelbvieh url prefix", "animal_registration=AMGV1500000" in db.animal_url("GELB", "1500000"), True)
     check("other url untouched", "animal_registration=402303" in db.animal_url("MAINE", "402303"), True)
 
+    print("\ncharolais (AICA search)")
+    import charolais
+    crec, cn = charolais.parse_animal(read("CHAR_EM908904_animal.html"), "EM908904")
+    check("char name", crec["name"], "BOY OUTLIER 812 ET PLD")
+    check("char sex", crec["sex"], "M")
+    check("char dob", crec["dob"], "2018-03-01")
+    check("char sire", crec["sire"]["regNumber"], "M846631")
+    check("char dam", crec["dam"]["regNumber"], "EF1186561")
+    check("char epd count", len(crec["epds"]), 11)
+    check("char progeny relation", any(n["relation"] == "progeny" for n in cn), True)
+    check("char key", charolais.find_key(read("CHAR_search_results.html"), "EM908904") is not None, True)
+
     print()
     if failures:
         print(f"{len(failures)} FAILED: {', '.join(failures)}")

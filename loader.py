@@ -99,7 +99,7 @@ def norm_reg(assoc: str, reg: str) -> tuple[str, str]:
 BREED_TOKENS = {
     "ANGUS", "RED ANGUS", "SIMMENTAL", "SIM", "CHIANINA", "CHIA", "MAINE ANJOU",
     "MAINEANJOU", "MAINE", "SHORTHORN", "SHORT", "HEREFORD", "HERF", "GELBVIEH",
-    "GELB", "LIMOUSIN", "LIMI", "SALERS", "BRAUNVIEH", "BRAUN", "BRAHMAN", "BRAH", "CHIANGUS",
+    "GELB", "LIMOUSIN", "LIMI", "SALERS", "BRAUNVIEH", "BRAUN", "BRAHMAN", "BRAH", "CHAROLAIS", "CHAR", "CHIANGUS",
     "COMMERCIAL", "AN", "MA", "CA", "SM", "SH", "HH", "XX", "UNKNOWN",
 }
 
