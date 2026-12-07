@@ -48,7 +48,7 @@ test('a graph reading that has stopped advancing means loading has stopped', () 
 test('an unreachable graph is called out as such, not as a stopped loader', () => {
   const s = summarize([entry({ graph: { ...entry().graph, ok: false } })]);
   assert.equal(s.loading, false);
-  assert.match(renderHtml(s), /Neo4j is not answering/);
+  assert.match(renderHtml(s), /catalog database is not answering/);
 });
 
 test('a payload with no graph at all still renders the crawl', () => {
