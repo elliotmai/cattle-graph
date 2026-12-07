@@ -342,7 +342,7 @@ function card(b) {
           <div><dt>Rate</dt><dd>${rate.toFixed(1)}${unit('/min')}</dd></div>
           <div><dt>Time to read the found</dt><dd>${dur(b.etaDays)}</dd></div>
           <div><dt>In graph</dt><dd>${b.graphed !== null ? num(b.graphed) : '&mdash;'}</dd></div>
-          <div><dt title="Animals already crawled and saved, waiting to be written into the graph database">Crawled, not yet in graph</dt><dd>${b.behind !== null ? num(b.behind) : '&mdash;'}</dd></div>
+          <div><dt title="Animals already crawled and safely saved on the server, waiting to be copied into the graph database. Steers are never counted.">Crawled, not yet in graph</dt><dd>${b.behind !== null ? num(b.behind) : '&mdash;'}</dd></div>
         </dl>
 
         ${b.phase === 'blocked' ? `<p class="blocked">The site refused several requests in a row, so this crawler
@@ -785,7 +785,7 @@ export function renderHtml(s) {
       <div><dt>Animals</dt><dd>${num(s.graph.animals)}</dd></div>
       <div><dt>Registrations</dt><dd>${num(s.graph.registrations)}</dd></div>
       <div><dt>In two registries</dt><dd>${num(s.graph.multi_assoc)}</dd></div>
-      <div><dt title="Animals already crawled and saved, waiting to be written into the graph database">Crawled, not yet in graph</dt><dd>${num(s.behindTotal)}</dd></div>
+      <div><dt title="Animals already crawled and safely saved on the server, waiting to be copied into the graph database. Steers are never counted.">Crawled, not yet in graph</dt><dd>${num(s.behindTotal)}</dd></div>
     </dl>
     ${defectRow(s.graph.defects)}
   </section>` : `<p class="panel note">The box has not published a

@@ -398,7 +398,20 @@ def _load_offsets():
             load_counts[code] = _count_lines_upto(data_path(code), int(off))
 
 
-MAX_DELTA_LINES = 20000   # cap per file per pass, so a big backlog loads in chunks
+MAX_DELTA_LINES = 1500    # cap per file per pass: small chunks commit and save the offset often,
+                          # so a failure re-does at most one small chunk, never a big backlog
+
+
+def _is_steer_line(raw: bytes) -> bool:
+    """True for a crawled record whose sex is S (steer). The crawler no longer
+    writes these, but older files may hold some; the loader would skip them
+    anyway, so drop them here and let the offset move past them."""
+    if b'"S"' not in raw:
+        return False
+    try:
+        return str(json.loads(raw).get("sex") or "").upper() == "S"
+    except ValueError:
+        return False
 
 
 def incremental_delta(code):
@@ -425,7 +438,8 @@ def incremental_delta(code):
         return None
     taken = complete[:MAX_DELTA_LINES]
     consumed_bytes = sum(len(p) + 1 for p in taken)   # +1 for each newline
-    lines = [p.decode("utf-8", "replace") for p in taken if p.strip()]
+    lines = [p.decode("utf-8", "replace") for p in taken
+             if p.strip() and not _is_steer_line(p)]
     return off + consumed_bytes, lines
 
 
