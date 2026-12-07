@@ -28,7 +28,6 @@ timeout 600 runuser -u ubuntu -- "$app/.venv/bin/python" "$app/crawl.py" \
     --db "$app/frontier_$b.db" \
     --status-file "$app/status_$b.json" \
     --ignore-robots --skip-steers --no-epds \
-    --html-store "$app/html" \
     --delay 10 --min-delay 10 \
     --max-blocked 1 --limit 2 \
     --user-agent "${CRAWL_UA:-cattle-graph-crawler/1.0}"

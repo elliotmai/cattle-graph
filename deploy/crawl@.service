@@ -19,7 +19,13 @@
 # a one-off that would re-run on every restart. Park an already-sprawled
 # frontier by hand, once, per breed.
 #
-# --html-store archives every fetched page, gzipped, so a field the parser
+# NOTE (2026-12-07): --html-store is OFF. The archive reached 34 GB of an 80 GB
+# disk and the queue would have filled it. Pages already saved are moved to S3
+# by deploy/offload_html.sh. To archive again, add
+#     --html-store /opt/cattle-graph/html \
+# to ExecStart below.
+#
+# (what --html-store did) archives every fetched page, gzipped, so a field the parser
 # skipped can be recovered by a local reparse rather than by crawling the
 # association again -- the largest avoidable load on their servers. ~10 KB a
 # page, a few GB for a full breed; ReadWritePaths already covers the dir.
@@ -51,7 +57,6 @@ ExecStart=/opt/cattle-graph/.venv/bin/python /opt/cattle-graph/crawl.py \
     --skip-steers \
     --no-epds \
     --stay-in-association \
-    --html-store /opt/cattle-graph/html \
     --delay ${CRAWL_DELAY} \
     --idle-wait 900 \
     --user-agent "${CRAWL_UA}"
