@@ -75,6 +75,26 @@ const BREED_NAMES = {
 export const breedName = (code) => BREED_NAMES[String(code).toUpperCase()] ?? String(code);
 
 /**
+ * The one word for where a breed stands. A blocked crawler stays down on its
+ * own (and its heartbeat goes stale), and a finished one stops writing too, so
+ * both are read before staleness; a silent crawler with work left is stalled.
+ */
+export const PHASE_RANK = { running: 0, blocked: 1, stalled: 2, idle: 3, queued: 4, finished: 5 };
+export const PHASE_LABEL = {
+  running: 'Crawling', blocked: 'Blocked', stalled: 'Stalled',
+  idle: 'Idle', queued: 'Queued', finished: 'Finished',
+};
+function phaseOf(b, ageSec) {
+  const raw = String(b.state ?? 'running').toLowerCase();
+  const done = Number(b.done) || 0, pending = Number(b.pending) || 0;
+  if (raw === 'blocked') return 'blocked';
+  if (done > 0 && pending === 0) return 'finished';
+  if (ageSec === null || ageSec > 300) return done === 0 ? 'queued' : 'stalled';
+  if (raw === 'running') return done === 0 && pending === 0 ? 'queued' : 'running';
+  return done === 0 ? 'queued' : 'idle';
+}
+
+/**
  * One board per association, newest publisher wins if two ever report the
  * same one. Staleness is computed here rather than in the page, because a
  * board that has stopped moving is the single thing this page exists to
@@ -108,8 +128,9 @@ export function summarize(entries, history = null) {
     const g = inGraph[b.association];
     return {
       ...b,
+      phase: phaseOf(b, ageSec),
       ageSec,
-      // What is actually in Neo4j for this association, and how many crawled
+      // What is actually in the catalog for this association, and how many crawled
       // records are still waiting to get there.
       graphed: g ? Number(g.registrations) || 0 : null,
       behind: g ? Number(g.behind) || 0 : null,
@@ -119,7 +140,11 @@ export function summarize(entries, history = null) {
       stale: ageSec === null || ageSec > 300,
       etaDays: rate > 0 ? +(pending / rate / 60 / 24).toFixed(1) : null,
     };
-  }).sort((a, b) => a.association.localeCompare(b.association));
+  }).sort((a, b) => (PHASE_RANK[a.phase] - PHASE_RANK[b.phase])
+    || breedName(a.association).localeCompare(breedName(b.association)));
+
+  const phases = Object.fromEntries(Object.keys(PHASE_RANK).map((k) => [k, 0]));
+  for (const b of boards) phases[b.phase] += 1;
 
   const totals = boards.reduce((t, b) => ({
     done: t.done + (Number(b.done) || 0),
@@ -147,6 +172,7 @@ export function summarize(entries, history = null) {
 
   return {
     boards,
+    phases,
     totals,
     etaDaysOverall,
     publishedAt,
@@ -203,10 +229,7 @@ const dur = (days) => {
  * nothing.
  */
 function stateOf(b) {
-  if (b.stale) return { key: 'stalled', label: 'Stalled' };
-  const raw = String(b.state ?? 'running').toLowerCase();
-  if (raw === 'running') return { key: 'running', label: 'Running' };
-  return { key: 'idle', label: raw.charAt(0).toUpperCase() + raw.slice(1) };
+  return { key: b.phase, label: PHASE_LABEL[b.phase] ?? b.phase };
 }
 
 /**
@@ -265,7 +288,7 @@ const when = (t) => new Date(t * 1000).toLocaleString('en-US', {
  */
 function loadWarning(s) {
   if (!s.graph) return 'No graph reading has ever been published.';
-  if (!s.graph.ok) return 'Neo4j is not answering the crawl box.';
+  if (!s.graph.ok) return 'The catalog database is not answering the crawl box.';
   return `The graph was last read ${ago(s.graphAgeSec)}, so the loader has stopped.`;
 }
 
@@ -291,39 +314,71 @@ function card(b) {
   const p = Number(b.pct) || 0;
   const failed = Number(b.failed) || 0;
   const rate = Number(b.rate_per_min) || 0;
+  const name = breedName(b.association);
+  const total = (Number(b.done) || 0) + (Number(b.pending) || 0);
   return `
-    <article class="panel card is-${st.key}">
-      <header class="card-head">
-        <h2>${esc(breedName(b.association))}</h2>
+    <details class="panel card is-${st.key}" id="b-${esc(b.association)}"
+        data-code="${esc(b.association)}" data-phase="${st.key}" data-name="${esc(name.toLowerCase())}">
+      <summary class="card-head">
+        <i data-lucide="chevron-right" class="chev" aria-hidden="true"></i>
+        <h2>${esc(name)}</h2>
         <span class="status"><i class="dot" aria-hidden="true"></i>${st.label}</span>
-      </header>
+        <span class="bar" role="img" aria-label="${pct(p)} percent complete"><span style="width:${Math.min(100, p)}%"></span></span>
+        <span class="tot"><b>${num(b.done)}</b> / ${num(total)}</span>
+        <span class="when">${b.ageSec === null ? '' : esc(ago(b.ageSec))}</span>
+      </summary>
 
-      <div class="bar" role="img" aria-label="${pct(p)} percent complete">
-        <span style="width:${Math.min(100, p)}%"></span>
+      <div class="card-body">
+        <p class="meta"><b>${pct(p)}%</b> of known herd</p>
+
+        <dl class="figures">
+          <div><dt><i class="key rec"></i>Recorded</dt><dd>${num(b.done)}</dd>
+            ${sparkline(b.series, 'done')}</div>
+          <div><dt><i class="key rem"></i>Remaining</dt><dd>${num(b.pending)}</dd>
+            ${sparkline(b.series, 'pending')}</div>
+          <div><dt>Rate</dt><dd>${rate.toFixed(1)}${unit('/min')}</dd></div>
+          <div><dt>Time left</dt><dd>${dur(b.etaDays)}</dd></div>
+          <div><dt>In graph</dt><dd>${b.graphed !== null ? num(b.graphed) : '&mdash;'}</dd></div>
+          <div><dt>To load</dt><dd>${b.behind !== null ? num(b.behind) : '&mdash;'}</dd></div>
+        </dl>
+
+        ${b.phase === 'blocked' ? `<p class="blocked">The site refused several requests in a row, so this crawler
+          stays down until access is sorted out.</p>` : ''}
+
+        ${b.current?.reg ? `<p class="now">
+          <span class="now-txt"><span class="reg">${esc(b.current.reg)}</span>
+          <span class="nm">${esc(b.current.name || '')}</span></span>
+        </p>` : `<p class="now is-empty">No animal in progress</p>`}
+
+        <footer>
+          <span>${esc(updated(b.ageSec))}</span>
+          ${failed ? `<span class="alert">${num(failed)} failed</span>` : ''}
+        </footer>
       </div>
-      <p class="meta"><b>${pct(p)}%</b> of known herd</p>
+    </details>`;
+}
 
-      <dl class="figures">
-        <div><dt><i class="key rec"></i>Recorded</dt><dd>${num(b.done)}</dd>
-          ${sparkline(b.series, 'done')}</div>
-        <div><dt><i class="key rem"></i>Remaining</dt><dd>${num(b.pending)}</dd>
-          ${sparkline(b.series, 'pending')}</div>
-        <div><dt>Rate</dt><dd>${rate.toFixed(1)}${unit('/min')}</dd></div>
-        <div><dt>Time left</dt><dd>${dur(b.etaDays)}</dd></div>
-        <div><dt>In graph</dt><dd>${b.graphed !== null ? num(b.graphed) : '&mdash;'}</dd></div>
-        <div><dt>To load</dt><dd>${b.behind !== null ? num(b.behind) : '&mdash;'}</dd></div>
-      </dl>
-
-      ${b.current?.reg ? `<p class="now">
-        <span class="now-txt"><span class="reg">${esc(b.current.reg)}</span>
-        <span class="nm">${esc(b.current.name || '')}</span></span>
-      </p>` : `<p class="now is-empty">No animal in progress</p>`}
-
-      <footer>
-        <span>${esc(updated(b.ageSec))}</span>
-        ${failed ? `<span class="alert">${num(failed)} failed</span>` : ''}
-      </footer>
-    </article>`;
+/** The breed count and one filter chip per status that has any breeds. */
+function overview(s) {
+  const n = s.boards.length;
+  const crawled = n - (s.phases.queued ?? 0);
+  const chips = Object.keys(PHASE_RANK).filter((k) => s.phases[k] > 0).map((k) =>
+    `<button type="button" class="fchip is-${k}" data-filter="${k}" aria-pressed="false">
+      <i class="dot" aria-hidden="true"></i>${PHASE_LABEL[k]} <b>${s.phases[k]}</b></button>`).join('');
+  const strip = s.boards.map((b) =>
+    `<a href="#b-${esc(b.association)}" class="seg is-${b.phase}" data-jump="${esc(b.association)}"
+      title="${esc(breedName(b.association))}: ${PHASE_LABEL[b.phase]}" aria-label="${esc(breedName(b.association))}: ${PHASE_LABEL[b.phase]}"></a>`).join('');
+  return `<section class="panel overview">
+    <p class="count"><b>${n}</b> ${n === 1 ? 'breed' : 'breeds'}
+      <span class="note">&mdash; ${crawled} crawled so far${s.phases.queued ? `, ${s.phases.queued} waiting to start` : ''}</span></p>
+    <div class="strip">${strip}</div>
+    <div class="fchips">${chips}</div>
+  </section>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Find a breed" aria-label="Find a breed" autocomplete="off">
+    <button type="button" id="open-all"><i data-lucide="chevrons-down" aria-hidden="true"></i>Expand all</button>
+    <button type="button" id="close-all"><i data-lucide="chevrons-up" aria-hidden="true"></i>Collapse all</button>
+  </div>`;
 }
 
 export function renderHtml(s) {
@@ -378,14 +433,14 @@ export function renderHtml(s) {
   :root{
     --paper:#f7f1e6; --card:#fffdf8; --ink:#241c12; --dim:#73624d;
     --rule:#e2d6c0; --rule-soft:#efe6d5;
-    --tan:#a06d31; --wheat:#d8b56a;
+    --tan:#1f7a8c; --wheat:#6fc1cf;
     --pasture:#457549; --barn:#a33a2c;
     /* Chart series. Harvest amber and denim -- warm/cool, so they separate
        under protan and deutan where the board's green and tan do not (that
        pair measures 3.6 dE simulated, 13.5 unsimulated: indistinguishable).
        Both steps pass the lightness band, chroma floor, CVD separation and
        contrast checks against the card surface. */
-    --rec:#b0700f; --rem:#2f6ea8;
+    --rec:#c2410c; --rem:#2f6ea8;
     --shadow:0 1px 2px rgba(60,42,20,.05), 0 6px 16px -10px rgba(60,42,20,.22);
 
     /* Type scale: a major third (1.25) from a 16px body. */
@@ -405,11 +460,11 @@ export function renderHtml(s) {
     :root{
       --paper:#17130d; --card:#211a12; --ink:#f2e9da; --dim:#a8967d;
       --rule:#3a2f20; --rule-soft:#2b2318;
-      --tan:#d29d5a; --wheat:#e0bd76;
+      --tan:#5cc3d6; --wheat:#2a8fa3;
       --pasture:#7fb882; --barn:#e8806f;
       /* Re-stepped for the dark surface rather than flipped: the light steps
          sit outside the dark lightness band. */
-      --rec:#bf8526; --rem:#4a8ec9;
+      --rec:#e0733a; --rem:#4a8ec9;
       --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px -12px rgba(0,0,0,.7);
     }
   }
@@ -471,7 +526,7 @@ export function renderHtml(s) {
 
   /* ---------- section headers ---------- */
   /* Two sources of truth on one page -- what has been crawled, and what is
-     actually in Neo4j. They are different numbers and get confused if the
+     actually in the catalog. They are different numbers and get confused if the
      page does not say plainly which is which. */
   .sect{
     display:flex; align-items:baseline; justify-content:space-between; gap:var(--s3);
@@ -519,11 +574,64 @@ export function renderHtml(s) {
     border-left:4px solid var(--st);
     --st:var(--pasture);
   }
-  .card.is-idle{--st:var(--rule)}
-  .card.is-stalled{--st:var(--barn)}
+  .card.is-idle,.card.is-queued{--st:var(--rule)}
+  .card.is-finished{--st:var(--rem)}
+  .card.is-stalled,.card.is-blocked{--st:var(--barn)}
+  .card{padding:0}
   .card-head{
-    display:flex; align-items:center; justify-content:space-between;
-    gap:var(--s3); margin-bottom:var(--s3);
+    display:grid; align-items:center; cursor:pointer; list-style:none;
+    grid-template-columns:1.25rem minmax(6rem,1fr) 6.5rem minmax(5rem,2fr) 7.5rem 4.5rem;
+    gap:var(--s3); padding:var(--s3) var(--s4); min-height:3.5rem;
+  }
+  .card-head::-webkit-details-marker{display:none}
+  .card-head:hover{background:var(--rule-soft)}
+  .card-head .bar{min-width:0}
+  .card-head .tot,.card-head .when{color:var(--dim); font-size:var(--t-sm); text-align:right;
+    font-variant-numeric:tabular-nums; white-space:nowrap}
+  .card-head .tot b{color:var(--ink); font-weight:600}
+  .chev{width:1rem; height:1rem; color:var(--dim); transition:transform .15s}
+  .card[open] .chev{transform:rotate(90deg)}
+  .card[open] .card-head{border-bottom:1px solid var(--rule-soft)}
+  .card-body{padding:var(--s4)}
+  .card-body .meta{margin-top:0}
+  .blocked{margin-bottom:var(--s4); padding:var(--s2) var(--s3); border-radius:var(--r-sm);
+    border:1px solid var(--barn); color:var(--barn); font-size:var(--t-sm)}
+  .card.is-blocked .status,.card.is-stalled .status{color:var(--barn)}
+  .card.is-finished .status{color:var(--rem)}
+  .card.is-queued .status{color:var(--dim)}
+  .card-body footer{margin-top:0}
+  .card.is-running .dot{animation:pulse 2.4s ease-in-out infinite}
+  [data-lucide],svg.lucide{width:1rem; height:1rem; vertical-align:-3px}
+
+  /* ---------- overview, filters, toolbar ---------- */
+  .overview{margin-bottom:var(--s4)}
+  .count{font-size:var(--t-md)}
+  .count b{font-family:var(--slab); font-size:2.5rem; line-height:1; font-variant-numeric:tabular-nums; margin-right:var(--s1)}
+  .strip{display:flex; gap:3px; margin:var(--s3) 0}
+  .seg{flex:1; min-width:6px; height:.75rem; border-radius:3px; background:var(--rule)}
+  .seg.is-running{background:var(--pasture)} .seg.is-blocked,.seg.is-stalled{background:var(--barn)}
+  .seg.is-finished{background:var(--rem)} .seg.is-queued{background:var(--rule)} .seg.is-idle{background:var(--dim)}
+  .fchips{display:flex; flex-wrap:wrap; gap:var(--s2)}
+  .fchip,.toolbar button{
+    display:inline-flex; align-items:center; gap:var(--s2); min-height:2.75rem; padding:0 var(--s3);
+    background:var(--card); color:var(--ink); border:1px solid var(--rule); border-radius:999px;
+    font:inherit; font-size:var(--t-sm); cursor:pointer;
+  }
+  .fchip b{font-variant-numeric:tabular-nums}
+  .fchip .dot{color:var(--dim)}
+  .fchip.is-running .dot{color:var(--pasture)} .fchip.is-blocked .dot,.fchip.is-stalled .dot{color:var(--barn)}
+  .fchip.is-finished .dot{color:var(--rem)}
+  .fchip[aria-pressed="true"]{border-color:var(--tan); background:var(--rule-soft)}
+  .toolbar{display:flex; flex-wrap:wrap; gap:var(--s2); margin-bottom:var(--s3)}
+  .toolbar input{flex:1; min-width:9rem; min-height:2.75rem; padding:0 var(--s3); font:inherit;
+    background:var(--card); color:var(--ink); border:1px solid var(--rule); border-radius:var(--r-lg)}
+  .toolbar button{border-radius:var(--r-lg)}
+  .card[hidden]{display:none}
+  @media (max-width:39.99rem){
+    .card-head{grid-template-columns:1.25rem 1fr auto; grid-template-areas:"c n s" ". b b" ". t t";
+      gap:var(--s2) var(--s3); padding:var(--s3)}
+    .card-head .chev{grid-area:c} .card-head h2{grid-area:n} .card-head .status{grid-area:s}
+    .card-head .bar{grid-area:b} .card-head .tot{grid-area:t; text-align:left} .card-head .when{display:none}
   }
   .card-head h2{font-family:var(--slab); font-weight:700; font-size:var(--t-lg); line-height:1.2}
   .status{
@@ -534,14 +642,12 @@ export function renderHtml(s) {
   .card.is-stalled .status{color:var(--barn)}
   .dot{width:.5rem; height:.5rem; border-radius:50%; background:currentColor; flex:none}
   /* The only ambient motion on the page: a running crawler breathes. */
-  .card.is-running .dot{animation:pulse 2.4s ease-in-out infinite}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
   @media (prefers-reduced-motion:reduce){.card.is-running .dot{animation:none}}
 
   .bar{height:6px; background:var(--rule-soft); border-radius:3px; overflow:hidden}
   .bar span{
-    display:block; height:100%; border-radius:3px;
-    background:linear-gradient(90deg,var(--tan),var(--wheat));
+    display:block; height:100%; border-radius:3px; background:var(--st,var(--tan));
   }
   .meta{margin:var(--s2) 0 var(--s4); font-size:var(--t-sm); color:var(--dim)}
   .meta b{color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums}
@@ -625,9 +731,9 @@ export function renderHtml(s) {
     body{padding:var(--s6) var(--s5) var(--s7)}
     .panel{padding:var(--s5)}
     .masthead h1{font-size:2.5rem}
-    .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
 </style>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 <main>
   <header class="masthead">
     <h1>Cattle Graph</h1>
@@ -637,7 +743,7 @@ export function renderHtml(s) {
   ${s.reporting ? '' : `<p class="banner"><strong>These numbers are not live.</strong>
      The crawl box last reported ${esc(ago(s.publishAgeSec))} &mdash; check the instance.</p>`}
 
-  ${s.reporting && !s.loading ? `<p class="banner"><strong>Nothing is reaching Neo4j.</strong>
+  ${s.reporting && !s.loading ? `<p class="banner"><strong>Nothing is reaching the catalog.</strong>
      ${esc(loadWarning(s))} The crawlers keep filling their files either way,
      so the counts below still rise.</p>` : ''}
 
@@ -656,7 +762,8 @@ export function renderHtml(s) {
 
     ${trend(s)}
 
-    ${cards ? `<div class="grid">${cards}</div>`
+    ${cards ? `${overview(s)}<div class="grid" id="breeds">${cards}</div>
+      <p class="panel note" id="nomatch" hidden>No breeds match. Clear the search or pick another status.</p>`
       : `<p class="panel note">No crawler has published yet. Cards appear here
           within a minute of the crawl box starting to publish.</p>`}
   </div>
@@ -692,6 +799,54 @@ export function renderHtml(s) {
   var PERIOD = 10000;
   var main = document.querySelector('main');
   var timer = null, failures = 0;
+
+  // ---- view state: filter, search and which breeds are open -------------
+  // Kept in script, not in the markup, so the live refresh (which swaps
+  // <main>) can put it all back and nobody's open card snaps shut.
+  var view = { filter: null, q: '', open: {} };
+  try { view.open = JSON.parse(localStorage.getItem('openBreeds') || '{}') || {}; } catch (e) {}
+  var applying = false;
+  function saveOpen() { try { localStorage.setItem('openBreeds', JSON.stringify(view.open)); } catch (e) {} }
+  function icons() { if (window.lucide) window.lucide.createIcons(); }
+  function applyView() {
+    applying = true;
+    var shown = 0;
+    [].slice.call(main.querySelectorAll('.card')).forEach(function (c) {
+      var ok = (!view.filter || c.dataset.phase === view.filter) &&
+        (!view.q || c.dataset.name.indexOf(view.q) !== -1 || c.dataset.code.toLowerCase().indexOf(view.q) !== -1);
+      c.hidden = !ok;
+      if (ok) shown++;
+      c.open = !!view.open[c.dataset.code];
+    });
+    [].slice.call(main.querySelectorAll('.fchip')).forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.filter === view.filter));
+    });
+    var q = main.querySelector('#q'); if (q && q.value !== view.q) q.value = view.q;
+    var nm = main.querySelector('#nomatch'); if (nm) nm.hidden = shown > 0 || !main.querySelector('.card');
+    icons();
+    applying = false;
+  }
+  main.addEventListener('toggle', function (e) {
+    if (applying || !e.target.classList || !e.target.classList.contains('card')) return;
+    if (e.target.open) view.open[e.target.dataset.code] = 1; else delete view.open[e.target.dataset.code];
+    saveOpen();
+  }, true);
+  main.addEventListener('input', function (e) {
+    if (e.target.id === 'q') { view.q = e.target.value.trim().toLowerCase(); applyView(); }
+  });
+  main.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('button,a') : null;
+    if (!t) return;
+    if (t.dataset.filter) { view.filter = view.filter === t.dataset.filter ? null : t.dataset.filter; applyView(); }
+    else if (t.id === 'open-all' || t.id === 'close-all') {
+      view.open = {};
+      if (t.id === 'open-all') [].slice.call(main.querySelectorAll('.card')).forEach(function (c) { view.open[c.dataset.code] = 1; });
+      saveOpen(); applyView();
+    } else if (t.dataset.jump) {
+      view.filter = null; view.q = ''; view.open[t.dataset.jump] = 1; saveOpen(); applyView();
+    }
+  });
+  window.addEventListener('load', icons);
 
   // ---- hover layer -------------------------------------------------------
   // The crosshair finds the X: a reader aims at a time, never at a 2px line,
@@ -827,8 +982,9 @@ export function renderHtml(s) {
         // reset the chart while they are hovering it.
         var open = main.querySelector('.numbers[open]');
         var hovering = main.querySelector('.tip:not([hidden])');
-        if (hovering) return;
+        if (hovering || (document.activeElement && document.activeElement.id === 'q')) return;
         main.innerHTML = fresh.innerHTML;
+        applyView();
         if (open) { var d = main.querySelector('.numbers'); if (d) d.open = true; }
         initChart();
         failures = 0;
@@ -842,6 +998,7 @@ export function renderHtml(s) {
   }
 
   initChart();
+  applyView();
 
   function start() { if (!timer) timer = setInterval(tick, PERIOD); }
   document.addEventListener('visibilitychange', function () {
