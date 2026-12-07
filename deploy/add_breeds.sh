@@ -18,7 +18,9 @@
 #                                     site says to contact the association)
 set -euo pipefail
 cd /opt/cattle-graph
-git pull --ff-only
+# Pull as the repo's owner: under sudo, root has no GitHub SSH key. A failed pull
+# is not fatal; the checkout you already pulled is what runs.
+sudo -u ubuntu git pull --ff-only || echo "note: git pull skipped; using the current checkout"
 pairs=("$@")
 STUB_SEED_BREEDS="${STUB_SEED_BREEDS:-RED}"
 # Default waves: Brahman now, Santa Gertrudis 45 minutes later, so a bad first
