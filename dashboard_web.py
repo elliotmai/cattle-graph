@@ -1334,7 +1334,7 @@ function summary(){
   return `<div class="big"><b>${DATA.length}</b><span>breeds. ${crawled} crawled so far, ${n.queued} waiting to start${n.blocked?`, <span style="color:var(--blocked)">${n.blocked} blocked</span>`:''}.</span></div>
     <div class="strip">${strip}</div>
     <div class="fchips">${chips}</div>
-    <div class="tot"><span><b>${fmt(animals)}</b> animals in the catalog</span><span><b>${fmt(queue)}</b> numbers found so far, not yet read (not a head count)</span></div>`;
+    <div class="tot"><span><b>${fmt(animals)}</b> animals in the catalog</span><span><b>${fmt(queue)}</b> numbers found so far, not yet crawled (not a head count)</span></div>`;
 }
 const RANK={running:0,blocked:1,stopped:2,queued:3,done:4,held:5};
 function sortRows(rows,by){
@@ -1376,7 +1376,7 @@ function card(c){
     <div class="bbody">
       <div class="bgrid">
         <div><div class="k">Numbers done</div><div class="v">${fmt(cnt.done)}</div></div>
-        <div><div class="k" title="Numbers found by tracing pedigrees so far, not the breed's real head count">Found, not yet read</div><div class="v">${fmt(cnt.pending)}</div></div>
+        <div><div class="k" title="Numbers found by tracing pedigrees so far, not the breed's real head count">Found, not yet crawled</div><div class="v">${fmt(cnt.pending)}</div></div>
         <div><div class="k">Failed</div><div class="v" style="${cnt.failed?'color:var(--blocked)':''}">${fmt(cnt.failed)}</div></div>
         <div><div class="k">Records read</div><div class="v">${fmt(c.records)}</div></div>
         <div><div class="k">In catalog</div><div class="v">${fmt(c.written)}</div></div>
