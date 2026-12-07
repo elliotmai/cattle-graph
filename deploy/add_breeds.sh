@@ -21,9 +21,9 @@ pairs=("$@")
 STUB_SEED_BREEDS="${STUB_SEED_BREEDS:-RED}"
 # Default waves: Brahman now, Santa Gertrudis 45 minutes later, so a bad first
 # load shows up on the board before the next breed adds to it.
-# Gelbvieh (45 minutes after that) relies on digitalbeef.py's AMGV prefix
-# handling. Beefmaster (BBU) stays out: its records need a member login.
-[ ${#pairs[@]} -eq 0 ] && pairs=(BRAH:300000 SGBI:400000 GELB:1500000 RED:1002732)
+# Gelbvieh relies on digitalbeef.py's AMGV prefix handling. Beefmaster answers
+# without a login (seed C1147100 is a trait-leader sire from its public PDF).
+[ ${#pairs[@]} -eq 0 ] && pairs=(BRAH:300000 SGBI:400000 GELB:1500000 RED:1002732 BBU:C1147100)
 codes=()
 i=0
 for pair in "${pairs[@]}"; do
@@ -49,6 +49,13 @@ for pair in "${pairs[@]}"; do
   fi
   i=$((i+1))
 done
+# Simbrah has no registry of its own: ASA keeps it in the herdbook, so its
+# bulls are Simmental-crawler animals. Seed the tank's Simbrah line (PRR
+# Perfection 82S, 5/8 SM 3/8 BR) at the front; the crawl climbs his ancestors.
+if [ -f frontier_SIMM.db ]; then
+  sudo -u ubuntu .venv/bin/python crawl.py --association SIMM --seed 2343165 \
+      --db frontier_SIMM.db --add-seeds-only --front
+fi
 # the daily refresh keeps new breeds current, one entry each
 for c in "${codes[@]}"; do
   grep -q "^REFRESH_BREEDS=.*\b$c\b" /etc/cattle-graph.env || \
