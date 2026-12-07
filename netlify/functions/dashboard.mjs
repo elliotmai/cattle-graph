@@ -2,6 +2,12 @@ import { getStore } from '@netlify/blobs';
 import { mergeBoards, toSeries } from '../lib/history.mjs';
 import { sparkline, panel, geometry } from '../lib/chart.mjs';
 
+/** Share of the known herd already recorded: the one line that carries both series. */
+const withPct = (pts) => (pts ?? []).map((p) => ({
+  ...p, pct: p.done + p.pending > 0 ? (p.done / (p.done + p.pending)) * 100 : 0,
+}));
+const pctLabel = (v) => `${v.toFixed(1)}%`;
+
 /**
  * netlify.toml [[headers]] apply to static assets, not to what a function
  * returns, so the board sets its own. It may be shown inside Hive (the
@@ -255,15 +261,13 @@ function trend(s) {
   const rows = [...pts].reverse().slice(0, 24).map((p) => `<tr>
       <td>${esc(when(p.t))}</td><td>${num(p.done)}</td><td>${num(p.pending)}</td></tr>`).join('');
 
-  // Two facets, each one series on its own scale. Each is titled, so neither
-  // needs a legend box of its own -- a box with one swatch restates the title.
+  // One line: percent of the known herd recorded. Recorded and remaining are
+  // two halves of the same whole, so one number carries both; the tooltip and
+  // the table below still give the raw counts.
   return `<figure class="panel chart">
-    <figcaption>All registries, last ${esc(span)}</figcaption>
+    <figcaption>Share of the known herd recorded, last ${esc(span)}</figcaption>
     <div class="plot">
-      <p class="label"><i class="key rec"></i>Recorded</p>
-      ${panel(pts, 'done', { label: 'Recorded' })}
-      <p class="label"><i class="key rem"></i>Remaining</p>
-      ${panel(pts, 'pending', { label: 'Remaining', xAxis: true })}
+      ${panel(withPct(pts), 'pct', { label: 'Percent recorded', xAxis: true, fmt: pctLabel, stroke: 'var(--tan)', h: 130 })}
       <div class="tip" hidden></div>
       <script type="application/json" class="chart-geom">${JSON.stringify(geometry(pts))}</script>
     </div>
@@ -330,12 +334,11 @@ function card(b) {
 
       <div class="card-body">
         <p class="meta"><b>${pct(p)}%</b> of known herd</p>
+        ${sparkline(withPct(b.series), 'pct', { h: 30 })}
 
         <dl class="figures">
-          <div><dt><i class="key rec"></i>Recorded</dt><dd>${num(b.done)}</dd>
-            ${sparkline(b.series, 'done')}</div>
-          <div><dt><i class="key rem"></i>Remaining</dt><dd>${num(b.pending)}</dd>
-            ${sparkline(b.series, 'pending')}</div>
+          <div><dt>Recorded</dt><dd>${num(b.done)}</dd></div>
+          <div><dt>Remaining</dt><dd>${num(b.pending)}</dd></div>
           <div><dt>Rate</dt><dd>${rate.toFixed(1)}${unit('/min')}</dd></div>
           <div><dt>Time left</dt><dd>${dur(b.etaDays)}</dd></div>
           <div><dt>In graph</dt><dd>${b.graphed !== null ? num(b.graphed) : '&mdash;'}</dd></div>
@@ -907,7 +910,9 @@ export function renderHtml(s) {
       when.className = 'tw';
       when.textContent = new Date(p[0] * 1000).toLocaleString();
       tip.appendChild(when);
-      [['rec', 'Recorded', p[1]], ['rem', 'Remaining', p[2]]].forEach(function (row) {
+      var tot = p[1] + p[2];
+      [['rec', 'Complete', tot ? (p[1] / tot * 100).toFixed(1) + '%' : '0%'],
+       ['rec', 'Recorded', p[1]], ['rem', 'Remaining', p[2]]].forEach(function (row) {
         var r = document.createElement('div');
         r.className = 'tr';
         var k = document.createElement('i');
@@ -916,7 +921,7 @@ export function renderHtml(s) {
         name.textContent = row[1];
         var val = document.createElement('span');
         val.className = 'tv';
-        val.textContent = row[2].toLocaleString('en-US');
+        val.textContent = typeof row[2] === 'number' ? row[2].toLocaleString('en-US') : row[2];
         r.appendChild(k); r.appendChild(name); r.appendChild(val);
         tip.appendChild(r);
       });
