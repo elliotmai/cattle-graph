@@ -20,6 +20,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -85,8 +86,25 @@ def _load_lag() -> dict[str, int]:
         if not behind_bytes:
             lag[code] = 0
         elif off and loaded:
-            lag[code] = int(behind_bytes / (off / loaded))
+            est = int(behind_bytes / (off / loaded))
+            lag[code] = max(0, est - _steers_in_tail(code, off, size))
     return lag
+
+
+_STEER = re.compile(rb'"sex": ?"S"')
+
+
+def _steers_in_tail(code: str, off: int, size: int) -> int:
+    """Steer records in the not-yet-loaded part of a file. The loader skips
+    steers, so they are never going to be written and must not count as
+    waiting. The crawler no longer writes them; this only matters for old
+    files. Reads at most 64 MB so the 30 second publish stays cheap."""
+    try:
+        with open(os.path.join(APP_DIR, f"data_{code}.jsonl"), "rb") as f:
+            f.seek(off)
+            return len(_STEER.findall(f.read(min(size - off, 64 << 20))))
+    except OSError:
+        return 0
 
 
 def graph_state() -> dict | None:
