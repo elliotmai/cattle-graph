@@ -94,6 +94,10 @@ def split_prefix(reg: str, default_assoc: str) -> tuple[str, str]:
 
 
 def url_reg(association: str, reg: str) -> str:
+    # Belted Galloway prints a registry letter after the number ("40623-B",
+    # "15448-D") but only looks animals up by the bare number.
+    if association.upper() == "BELT":
+        return re.sub(r"-[A-Z]$", "", reg)
     pfx = URL_PREFIX.get(association.upper())
     return pfx + reg if pfx and reg.isdigit() else reg
 
