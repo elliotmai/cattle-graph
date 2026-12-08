@@ -398,7 +398,20 @@ def _load_offsets():
             load_counts[code] = _count_lines_upto(data_path(code), int(off))
 
 
-MAX_DELTA_LINES = 20000   # cap per file per pass, so a big backlog loads in chunks
+MAX_DELTA_LINES = 1500    # cap per file per pass: small chunks commit and save the offset often,
+                          # so a failure re-does at most one small chunk, never a big backlog
+
+
+def _is_steer_line(raw: bytes) -> bool:
+    """True for a crawled record whose sex is S (steer). The crawler no longer
+    writes these, but older files may hold some; the loader would skip them
+    anyway, so drop them here and let the offset move past them."""
+    if b'"S"' not in raw:
+        return False
+    try:
+        return str(json.loads(raw).get("sex") or "").upper() == "S"
+    except ValueError:
+        return False
 
 
 def incremental_delta(code):
@@ -425,7 +438,8 @@ def incremental_delta(code):
         return None
     taken = complete[:MAX_DELTA_LINES]
     consumed_bytes = sum(len(p) + 1 for p in taken)   # +1 for each newline
-    lines = [p.decode("utf-8", "replace") for p in taken if p.strip()]
+    lines = [p.decode("utf-8", "replace") for p in taken
+             if p.strip() and not _is_steer_line(p)]
     return off + consumed_bytes, lines
 
 
@@ -1334,7 +1348,7 @@ function summary(){
   return `<div class="big"><b>${DATA.length}</b><span>breeds. ${crawled} crawled so far, ${n.queued} waiting to start${n.blocked?`, <span style="color:var(--blocked)">${n.blocked} blocked</span>`:''}.</span></div>
     <div class="strip">${strip}</div>
     <div class="fchips">${chips}</div>
-    <div class="tot"><span><b>${fmt(animals)}</b> animals in the catalog</span><span><b>${fmt(queue)}</b> numbers found so far, not yet read (not a head count)</span></div>`;
+    <div class="tot"><span><b>${fmt(animals)}</b> animals in the catalog</span><span><b>${fmt(queue)}</b> numbers found so far, not yet crawled (not a head count)</span></div>`;
 }
 const RANK={running:0,blocked:1,stopped:2,queued:3,done:4,held:5};
 function sortRows(rows,by){
@@ -1376,7 +1390,7 @@ function card(c){
     <div class="bbody">
       <div class="bgrid">
         <div><div class="k">Numbers done</div><div class="v">${fmt(cnt.done)}</div></div>
-        <div><div class="k" title="Numbers found by tracing pedigrees so far, not the breed's real head count">Found, not yet read</div><div class="v">${fmt(cnt.pending)}</div></div>
+        <div><div class="k" title="Numbers found by tracing pedigrees so far, not the breed's real head count">Found, not yet crawled</div><div class="v">${fmt(cnt.pending)}</div></div>
         <div><div class="k">Failed</div><div class="v" style="${cnt.failed?'color:var(--blocked)':''}">${fmt(cnt.failed)}</div></div>
         <div><div class="k">Records read</div><div class="v">${fmt(c.records)}</div></div>
         <div><div class="k">In catalog</div><div class="v">${fmt(c.written)}</div></div>

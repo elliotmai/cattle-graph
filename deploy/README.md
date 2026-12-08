@@ -297,8 +297,8 @@ cards while nothing reaches the graph:
 > nothing is reaching Neo4j.
 
 Each card also carries **In graph** (registrations Neo4j actually holds for
-that association) and **To load** (records crawled but not yet written,
-estimated from the loader's byte offset). `To load` is the honest lag signal;
+that association) and **Crawled, not yet in graph** (records crawled but not yet written,
+estimated from the loader's byte offset). `Crawled, not yet in graph` is the honest lag signal;
 `In graph` runs legitimately below `Recorded` because the loader passes
 `--skip-steers`.
 

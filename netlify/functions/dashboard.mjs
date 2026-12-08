@@ -274,7 +274,7 @@ function trend(s) {
     <details class="numbers">
       <summary>Show the numbers</summary>
       <div class="tscroll"><table>
-        <thead><tr><th>Time</th><th>Recorded</th><th>Found, not yet read</th></tr></thead>
+        <thead><tr><th>Time</th><th>Recorded</th><th>Found, not yet crawled</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </details>
@@ -338,11 +338,11 @@ function card(b) {
 
         <dl class="figures">
           <div><dt>Recorded</dt><dd>${num(b.done)}</dd></div>
-          <div><dt>Found, not yet read</dt><dd>${num(b.pending)}</dd></div>
+          <div><dt>Found, not yet crawled</dt><dd>${num(b.pending)}</dd></div>
           <div><dt>Rate</dt><dd>${rate.toFixed(1)}${unit('/min')}</dd></div>
           <div><dt>Time to read the found</dt><dd>${dur(b.etaDays)}</dd></div>
           <div><dt>In graph</dt><dd>${b.graphed !== null ? num(b.graphed) : '&mdash;'}</dd></div>
-          <div><dt>To load</dt><dd>${b.behind !== null ? num(b.behind) : '&mdash;'}</dd></div>
+          <div><dt title="Animals already crawled and safely saved on the server, waiting to be copied into the graph database. Steers are never counted.">Crawled, not yet in graph</dt><dd>${b.behind !== null ? num(b.behind) : '&mdash;'}</dd></div>
         </dl>
 
         ${b.phase === 'blocked' ? `<p class="blocked">The site refused several requests in a row, so this crawler
@@ -754,14 +754,15 @@ export function renderHtml(s) {
     <span class="label">${esc(updated(s.publishAgeSec))}</span></header>
 
   <p class="panel note" id="count-note"><b>These are not head counts.</b> Every number here is
-    animals we have found so far by tracing pedigrees. "Found, not yet read" is the part of that
-    list the crawler has not opened yet, and it grows whenever a page names a new ancestor or
+    animals we have found so far by tracing pedigrees. "Found, not yet crawled" is the part of that
+    list the crawler has not opened yet. "Crawled, not yet in graph" is a different step: animals already
+    crawled and saved that are still waiting to be written into the graph database, and it grows whenever a page names a new ancestor or
     offspring. The real herd for each breed is larger.</p>
 
   <div class="stack">
     <dl class="panel totals">
       <div><dt>Recorded</dt><dd>${num(s.totals.done)}</dd></div>
-      <div><dt>Found, not yet read</dt><dd>${num(s.totals.pending)}</dd></div>
+      <div><dt>Found, not yet crawled</dt><dd>${num(s.totals.pending)}</dd></div>
       <div><dt>Of those found</dt><dd>${pct(pctTotal)}%</dd></div>
       <div class="eta"><dt>Time to read the found</dt><dd>${dur(s.etaDaysOverall)}</dd></div>
       ${s.totals.failed ? `<div><dt>Failed</dt><dd class="alert">${num(s.totals.failed)}</dd></div>` : ''}
@@ -784,7 +785,7 @@ export function renderHtml(s) {
       <div><dt>Animals</dt><dd>${num(s.graph.animals)}</dd></div>
       <div><dt>Registrations</dt><dd>${num(s.graph.registrations)}</dd></div>
       <div><dt>In two registries</dt><dd>${num(s.graph.multi_assoc)}</dd></div>
-      <div><dt>To load</dt><dd>${num(s.behindTotal)}</dd></div>
+      <div><dt title="Animals already crawled and safely saved on the server, waiting to be copied into the graph database. Steers are never counted.">Crawled, not yet in graph</dt><dd>${num(s.behindTotal)}</dd></div>
     </dl>
     ${defectRow(s.graph.defects)}
   </section>` : `<p class="panel note">The box has not published a
@@ -917,7 +918,7 @@ export function renderHtml(s) {
       tip.appendChild(when);
       var tot = p[1] + p[2];
       [['rec', 'Complete', tot ? (p[1] / tot * 100).toFixed(1) + '%' : '0%'],
-       ['rec', 'Recorded', p[1]], ['rem', 'Found, not yet read', p[2]]].forEach(function (row) {
+       ['rec', 'Recorded', p[1]], ['rem', 'Found, not yet crawled', p[2]]].forEach(function (row) {
         var r = document.createElement('div');
         r.className = 'tr';
         var k = document.createElement('i');
