@@ -220,9 +220,10 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
   function fit() {
     const b = bounds();
     // Bands only fill in as pages arrive, so fit the rows that exist plus the full year range.
-    const zx = (W - 24) / (b.x1 - b.x0); const zy = (H - 64) / (b.y1 - b.y0);
-    view.r = Math.min(4, Math.max(1, zy / zx)); // never squash the years to fit a wide screen
-    glide({ cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 - 12 / (zx * view.r), z: Math.min(zx, zy / view.r) }, 0);
+    const low = W < 760 ? 290 : 64; // on a phone the load panel floats over the map's bottom edge
+    const zx = (W - 24) / (b.x1 - b.x0); const zy = (H - low) / (b.y1 - b.y0);
+    view.r = Math.min(10, Math.max(1, zy / zx)); // never squash the years to fit a wide screen
+    glide({ cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 - (low / 2) / (zx * view.r), z: Math.min(zx, zy / view.r) }, 0);
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   function glide(to, ms = 420) {
