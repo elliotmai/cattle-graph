@@ -341,7 +341,7 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
   // 1.4M+ lines are a haze at full view, so in the by-breed layout they fade in as the map is zoomed;
   // in the network layout the lines are the graph, so a faint web shows from the start.
   const edgeAlpha = () => (morph > 0.5
-    ? Math.min(0.2, 0.03 + Math.max(0, view.z - 2.4) * 0.006)
+    ? Math.min(0.2, 0.012 + Math.max(0, view.z - 2.4) * 0.006)
     : Math.min(0.16, Math.max(0, (view.z - 2.4) * 0.0045)));
 
   function drawGl() {
@@ -395,7 +395,7 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
     years.forEach(([y, x]) => octx.fillText(String(y), x, Hh - 12));
     if (morph > 0.98) {
       const nx = sx((NET_UNK0 + NET_UNK1) / 2);
-      if (nx > -60 && nx < W + 60) octx.fillText('No birth date', nx, Hh - 12);
+      if (nx > -60 && nx < W + 60) octx.fillText('No birth date', nx, Hh - 30);
     }
     if (morph < 0.02) {
       const ux = sx((UNK_X0 + UNK_X1) / 2);
