@@ -7,10 +7,10 @@
  *
  * Two arrangements of the same dots, morphing between them on the GPU:
  *   Network (default): one connected pedigree. x = birth year; y comes from the family: a
- *     calf sits near its parents (the mean of their y plus a little hash jitter) and founders
- *     are spread evenly, so lineages read as braided threads and a bull's calves fan out of
- *     him. Once everything is loaded the y values are evened out so the picture fills the
- *     screen.
+ *     calf sits between its parents (the mean of their y plus hash jitter) and founders sit in
+ *     a soft region per breed, so breeds are neighborhoods of one landscape and crossbred
+ *     animals bridge them. Once everything is loaded the whole network is placed again with
+ *     every parent known.
  *   By breed: x = birth year, one band per breed (registry prefix of the uid), bulls above cows.
  * Jitter comes from a hash of the uid, so a dot never moves between visits.
  */
@@ -19,7 +19,6 @@ const YEAR0 = 1880; const YEAR1 = 2030; const XPY = 3; // world units per year
 const UNK_X0 = -50; const UNK_X1 = -10; // breed layout: the "no date" strip
 const BAND = 10;
 const RANGE = 200; // network layout height
-const SIG = 60; // network jitter per generation, before the final evening-out
 const PAGE = 40000;
 const NPAL = 24;
 
@@ -40,7 +39,7 @@ function fnv(str) {
   for (let i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
-const yearX = (yr, h1) => (Math.min(YEAR1, Math.max(YEAR0, yr)) - YEAR0) * XPY + h1 * (XPY - 0.4);
+const yearX = (yr, h1) => (Math.min(YEAR1, Math.max(YEAR0, yr)) - YEAR0) * XPY + h1 * XPY;
 const reflect = (y) => { let v = y % (2 * RANGE); if (v < 0) v += 2 * RANGE; return v > RANGE ? 2 * RANGE - v : v; };
 
 const VS_POINT = `
@@ -141,11 +140,13 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
     }
     const yr = YR[row];
     NX[row] = yr ? yearX(yr, h1) : k ? sx / k + XPY * (2 + 4 * h1) : yearX(1940 + Math.floor(h1 * 80), (h2 * 7) % 1);
-    NY[row] = k ? reflect(sy / k + (h2 - 0.5) * SIG) : h2 * RANGE;
+    // Founders sit in their breed's soft region; a calf sits between its parents, so crossbreds bridge the regions.
+    const nb = Math.max(1, breeds.length); const spread = (RANGE / nb) * 1.8;
+    NY[row] = k ? reflect(sy / k + (h2 - 0.5) * spread * 0.8) : reflect(((BR[row] + 0.5) / nb) * RANGE + (h2 - 0.5) * spread);
     NSET[row] = 1;
   }
 
-  /** Lay the whole network out once everything is in: parents before children, then even the y out. */
+  /** Lay the whole network out once everything is in: parents before children. */
   function settle() {
     if (!n) return;
     NSET.fill(0, 0, n);
@@ -156,15 +157,6 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
     const order = new Int32Array(n);
     for (let i = 0; i < n; i += 1) order[bucket[slot(i)]++] = i;
     for (let i = 0; i < n; i += 1) place(order[i], true);
-    // Even y out (histogram equalization): the averaging above piles animals up in the middle.
-    const BINS = 4096; const hist = new Uint32Array(BINS);
-    for (let i = 0; i < n; i += 1) hist[Math.min(BINS - 1, Math.floor((NY[i] / RANGE) * BINS))] += 1;
-    const cdf = new Float32Array(BINS); let run = 0;
-    for (let b = 0; b < BINS; b += 1) { run += hist[b]; cdf[b] = run / n; }
-    for (let i = 0; i < n; i += 1) {
-      const f = (NY[i] / RANGE) * BINS; const b = Math.min(BINS - 1, Math.floor(f));
-      const lo = b ? cdf[b - 1] : 0; NY[i] = (lo + (cdf[b] - lo) * (f - b)) * RANGE;
-    }
     for (const c of chunks) refill(c);
     settled = true; dirty = true;
   }
@@ -346,7 +338,7 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
   // 1.4M+ lines are a haze at full view, so in the by-breed layout they fade in as the map is zoomed;
   // in the network layout the lines are the graph, so a faint web shows from the start.
   const edgeAlpha = () => (morph > 0.5
-    ? Math.min(0.2, 0.045 + Math.max(0, view.z - 2.4) * 0.006)
+    ? Math.min(0.2, 0.03 + Math.max(0, view.z - 2.4) * 0.006)
     : Math.min(0.16, Math.max(0, (view.z - 2.4) * 0.0045)));
 
   function drawGl() {
@@ -373,7 +365,7 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
     gl.uniform2f(U.p.center, view.cx, view.cy); gl.uniform2f(U.p.zoom, view.z, view.z * view.r); gl.uniform2f(U.p.res, W, Hh);
     gl.uniform1f(U.p.size, Math.min(9, Math.max(1.6, 1.1 + view.z * 0.4)) * dpr);
     gl.uniform1f(U.p.mode, opts.mode); gl.uniform1f(U.p.morph, morph); gl.uniform3fv(U.p.pal, palFlat); gl.uniform3fv(U.p.sexc, sexc);
-    gl.uniform1f(U.p.alpha, Math.min(0.9, 0.45 + view.z * 0.015));
+    gl.uniform1f(U.p.alpha, morph > 0.5 ? Math.min(0.8, 0.14 + view.z * 0.02) : Math.min(0.9, 0.45 + view.z * 0.015));
     [A.p.pos, A.p.pos2, A.p.attr].forEach((a) => gl.enableVertexAttribArray(a));
     for (const c of chunks) {
       gl.bindBuffer(gl.ARRAY_BUFFER, c.pos); gl.vertexAttribPointer(A.p.pos, 2, gl.FLOAT, false, 8, 0);
