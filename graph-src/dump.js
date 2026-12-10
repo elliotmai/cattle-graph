@@ -17,6 +17,7 @@
 
 const YEAR0 = 1880; const YEAR1 = 2030; const XPY = 3; // world units per year
 const UNK_X0 = -50; const UNK_X1 = -10; // breed layout: the "no date" strip
+const NET_UNK0 = 105; const NET_UNK1 = 142; // network layout: the "no date" strip, just left of the 1930s
 const BAND = 10;
 const RANGE = 200; // network layout height
 const PAGE = 40000;
@@ -37,6 +38,8 @@ const hex = (s) => {
 function fnv(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  // Finalizer: sequential ids otherwise leave the two halves correlated, which draws diagonal hatching.
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
   return h >>> 0;
 }
 const yearX = (yr, h1) => (Math.min(YEAR1, Math.max(YEAR0, yr)) - YEAR0) * XPY + h1 * XPY;
@@ -139,7 +142,7 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
       if (p >= 0 && (!strict || NSET[p])) { sy += NY[p]; sx += NX[p]; k += 1; }
     }
     const yr = YR[row];
-    NX[row] = yr ? yearX(yr, h1) : k ? sx / k + XPY * (2 + 4 * h1) : yearX(1940 + Math.floor(h1 * 80), (h2 * 7) % 1);
+    NX[row] = yr ? yearX(yr, h1) : k ? sx / k + XPY * (2 + 4 * h1) : NET_UNK0 + h1 * (NET_UNK1 - NET_UNK0);
     // Founders sit in their breed's soft region; a calf sits between its parents, so crossbreds bridge the regions.
     const nb = Math.max(1, breeds.length); const spread = (RANGE / nb) * 1.8;
     NY[row] = k ? reflect(sy / k + (h2 - 0.5) * spread * 0.8) : reflect(((BR[row] + 0.5) / nb) * RANGE + (h2 - 0.5) * spread);
@@ -273,8 +276,8 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
   };
   const bounds = () => {
     if (opts.arr === 1) {
-      const lo = pct(0.003); const hi = pct(0.999);
-      return { x0: (lo === null ? 60 : lo * XPY) - 12, x1: (hi === null ? (YEAR1 - YEAR0) * XPY : (hi + 1) * XPY) + 12, y0: -6, y1: RANGE + 6 };
+      const hi = pct(0.999);
+      return { x0: NET_UNK0 - 10, x1: (hi === null ? (YEAR1 - YEAR0) * XPY : (hi + 1) * XPY) + 12, y0: -6, y1: RANGE + 6 };
     }
     const rows = Math.max(1, breeds.length);
     return { x0: UNK_X0 - 6, x1: (YEAR1 - YEAR0) * XPY + 6, y0: -2, y1: rows * BAND + 2 };
@@ -390,6 +393,10 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
     octx.stroke(); octx.globalAlpha = 1;
     octx.fillStyle = theme.dim; octx.textAlign = 'center';
     years.forEach(([y, x]) => octx.fillText(String(y), x, Hh - 12));
+    if (morph > 0.98) {
+      const nx = sx((NET_UNK0 + NET_UNK1) / 2);
+      if (nx > -60 && nx < W + 60) octx.fillText('No birth date', nx, Hh - 12);
+    }
     if (morph < 0.02) {
       const ux = sx((UNK_X0 + UNK_X1) / 2);
       if (ux > -60 && ux < W + 60) octx.fillText('No birth date', ux, Hh - 12);
