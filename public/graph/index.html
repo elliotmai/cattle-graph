@@ -38,6 +38,10 @@
       <ul id="results" role="listbox" aria-label="Matching animals" hidden></ul>
     </div>
 
+    <button id="dumpBtn" class="btn" type="button" aria-pressed="false" aria-label="Whole catalog" title="Show every animal in the catalog, with no filters">
+      <i data-lucide="telescope"></i><span>Whole catalog</span>
+    </button>
+
     <button id="filterBtn" class="btn" type="button" aria-expanded="false" aria-controls="filters">
       <i data-lucide="sliders-horizontal"></i><span>Filters</span><b id="fcount" hidden>0</b>
     </button>
@@ -45,6 +49,28 @@
 
   <main class="stage">
     <div id="cy" role="application" aria-label="Pedigree graph. Select an animal to see its record."></div>
+
+    <div class="dump" id="dump" hidden>
+      <canvas id="dumpGl" aria-hidden="true"></canvas>
+      <canvas id="dumpOv" tabindex="0" role="application"
+        aria-label="Whole catalog. Each dot is an animal, birth year across and breed down. Drag to pan, scroll or pinch to zoom, select a dot for its record. Plus and minus zoom, arrow keys pan."></canvas>
+      <div class="dump-hud" id="dumpHud">
+        <p class="dump-text" id="dumpText" role="status" aria-live="polite"></p>
+        <div class="dump-meter" id="dumpMeter" role="progressbar" aria-label="Animals loaded" aria-valuemin="0" aria-valuemax="100"><i id="dumpBar"></i></div>
+        <div class="dump-row">
+          <div class="seg two" role="radiogroup" aria-label="Color dots by">
+            <label><input type="radio" name="dumpColor" value="breed" checked><span>Breed</span></label>
+            <label><input type="radio" name="dumpColor" value="sex"><span>Sex</span></label>
+          </div>
+          <label class="check"><input id="dumpLines" type="checkbox" checked><span>Lines to parents <small>(zoom in)</small></span></label>
+          <button class="btn" id="dumpGo" type="button" hidden></button>
+        </div>
+        <ul class="dump-key" id="dumpKey" hidden aria-label="Color key">
+          <li><span class="sw bull"></span>Bull</li><li><span class="sw cow"></span>Cow or heifer</li><li><span class="sw unk"></span>Sex unknown</li>
+        </ul>
+        <p class="dump-hint">Filters are off in this view.</p>
+      </div>
+    </div>
 
     <div class="empty" id="empty">
       <div class="empty-card">

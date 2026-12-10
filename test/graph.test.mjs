@@ -124,3 +124,24 @@ test('detail returns every registry copy, and breeds lists associations', { skip
   assert.equal(await graph.detail(q, 'NOPE'), null);
   assert.deepEqual((await graph.breeds(q)).map((b) => b.code), ['CHIA', 'MAINE', 'SHORT']);
 });
+
+test('dump pages through every animal exactly once, in uid order, as compact rows', { skip }, async () => {
+  const [{ n }] = (await pool.query('select count(*)::int as n from catalog.animal')).rows;
+  const seen = [];
+  let after = ''; let first;
+  for (let i = 0; i < 100; i += 1) {
+    const page = await graph.dump(q, { after, limit: 3 });
+    first ??= page;
+    seen.push(...page.rows.map((r) => r[0]));
+    if (!page.next) break;
+    after = page.next;
+  }
+  assert.equal(seen.length, n);
+  assert.deepEqual(seen, [...seen].sort());
+  assert.equal(new Set(seen).size, n);
+  assert.equal(first.rows[0].length, 5); // [uid, sex, birth year, sire, dam]
+  assert.equal(typeof first.rows[0][2], 'number');
+  assert.equal(typeof first.total, 'number');
+  assert.equal((await graph.dump(q, { after: 'zzzz' })).rows.length, 0);
+  assert.equal((await graph.dump(q, { after: "x' or 1=1 --" })).rows.length, 0); // text, not SQL
+});

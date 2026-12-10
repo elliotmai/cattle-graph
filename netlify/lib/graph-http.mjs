@@ -6,7 +6,7 @@ import * as graph from './graph.mjs';
  * the Netlify site gets no database password at all) and in scripts/dev-graph.mjs
  * against a local Postgres. `query(sql, params)` returns rows.
  *
- * Routes are the last path segment: search, neighborhood, herd, animal, breeds.
+ * Routes are the last path segment: search, neighborhood, herd, animal, breeds, dump.
  */
 const HEADERS = {
   'content-type': 'application/json',
@@ -45,6 +45,8 @@ export async function handle(request, query) {
         }
         return json({ breeds: breedCache.rows }, 200, { 'cache-control': 'public, max-age=3600' });
       }
+      case 'dump': // 30k rows is ~2 MB: cache a day, the catalog changes slowly
+        return json(await graph.dump(query, { after: url.searchParams.get('after') ?? '', limit: g('limit') }), 200, { 'cache-control': 'public, max-age=3600' });
       default:
         return json({ error: 'unknown_route' }, 404);
     }
