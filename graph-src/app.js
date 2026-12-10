@@ -2,12 +2,13 @@ import cytoscape from 'cytoscape';
 import dagre from 'cytoscape-dagre';
 import {
   createIcons, ArrowLeft, Search, X, SlidersHorizontal, GitFork, Users, ZoomIn, ZoomOut, Maximize,
-  LayoutDashboard, Minus, Plus, ArrowUpFromLine, ArrowDownToLine, Split, Crosshair, Dna,
+  LayoutDashboard, Minus, Plus, ArrowUpFromLine, ArrowDownToLine, Split, Crosshair, Dna, Telescope, Filter, Pause, Play, RotateCw,
 } from 'lucide';
 import { inbreeding } from './inbreeding.js';
+import { createDump } from './dump.js';
 
 cytoscape.use(dagre);
-const ICONS = { ArrowLeft, Search, X, SlidersHorizontal, GitFork, Users, ZoomIn, ZoomOut, Maximize, LayoutDashboard, Minus, Plus, ArrowUpFromLine, ArrowDownToLine, Split, Crosshair, Dna };
+const ICONS = { ArrowLeft, Search, X, SlidersHorizontal, GitFork, Users, ZoomIn, ZoomOut, Maximize, LayoutDashboard, Minus, Plus, ArrowUpFromLine, ArrowDownToLine, Split, Crosshair, Dna, Telescope, Filter, Pause, Play, RotateCw };
 const icons = () => createIcons({ icons: ICONS });
 
 const BREED = {
@@ -20,7 +21,8 @@ const breedName = (c) => BREED[String(c).toUpperCase()] ?? c;
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
-  const n = Object.assign(document.createElement(tag), props);
+  const n = document.createElement(tag);
+  Object.entries(props).forEach(([k, v]) => (k.includes('-') ? n.setAttribute(k, v) : (n[k] = v)));
   kids.flat().forEach((k) => n.append(k));
   return n;
 };
@@ -28,7 +30,7 @@ const framed = window.parent !== window;
 
 /* ---------------- state ---------------- */
 const S = {
-  focus: null, mode: null, herd: null, selected: null,
+  focus: null, mode: null, herd: null, selected: null, view: 'graph', // 'graph' (filtered) or 'all' (whole catalog)
   up: 3, down: 1,
   f: { breed: '', sex: '', owner: '', carrier: false, full: false },
   nodes: new Map(), // uid -> node data from the API
@@ -144,7 +146,7 @@ function fitSmart(uid) {
 /* ---------------- loading ---------------- */
 let loadSeq = 0;
 async function openAnimal(uid, { push = true, keepSheet = false } = {}) {
-  const seq = ++loadSeq;
+  const seq = ++loadSeq; leaveAll();
   hideResults(); $('empty').hidden = true; if (!keepSheet) setFilters(false);
   busy('Loading pedigree');
   try {
@@ -164,7 +166,7 @@ async function openAnimal(uid, { push = true, keepSheet = false } = {}) {
 }
 
 async function openHerd(owner, { push = true } = {}) {
-  const seq = ++loadSeq;
+  const seq = ++loadSeq; leaveAll();
   hideResults(); $('empty').hidden = true; setFilters(false);
   busy(`Loading ${owner}`);
   try {
@@ -382,17 +384,18 @@ function showResults() { rbox.hidden = false; qin.setAttribute('aria-expanded', 
 async function runSearch() {
   const q = qin.value.trim();
   $('qclear').hidden = !q;
-  if (q.length < 2 && !S.f.owner) { hideResults(); return; }
+  if (q.length < 2 && !(S.view === 'graph' && S.f.owner)) { hideResults(); return; }
   sc?.abort(); sc = new AbortController();
   rbox.replaceChildren(el('li', { className: 'r-note', role: 'presentation' }, 'Searching…')); showResults();
   try {
-    const out = await api('search', { q, breed: S.f.breed, sex: S.f.sex, owner: S.f.owner }, sc.signal);
+    const f = S.view === 'all' ? {} : S.f;
+    const out = await api('search', { q, breed: f.breed, sex: f.sex, owner: f.owner }, sc.signal);
     results = out.results; active = -1;
     if (!results.length) {
       rbox.replaceChildren(el('li', { className: 'r-note', role: 'presentation' }, el('strong', {}, 'No animals found'),
         'Try fewer letters, a registration number, or clear a filter.')); return;
     }
-    rbox.replaceChildren(...results.map((r, i) => el('li', { role: 'option', id: `opt${i}`, onclick: () => openAnimal(r.uid), onmousemove: () => mark(i) },
+    rbox.replaceChildren(...results.map((r, i) => el('li', { role: 'option', id: `opt${i}`, onclick: () => go(r.uid), onmousemove: () => mark(i) },
       el('span', { className: `dot ${r.sex ?? ''}` }), el('span', { className: 'r-name' }, r.name),
       el('span', { className: 'r-meta' }, [r.regs.slice(0, 2).map((g) => `${breedName(g.a)} ${g.n}`).join(' · '), r.dob].filter(Boolean).join(' · ') || r.uid))));
   } catch (e) {
@@ -411,7 +414,7 @@ qin.addEventListener('keydown', (e) => {
   const n = results.length;
   if (e.key === 'ArrowDown' && n) { e.preventDefault(); mark((active + 1) % n); }
   else if (e.key === 'ArrowUp' && n) { e.preventDefault(); mark((active - 1 + n) % n); }
-  else if (e.key === 'Enter') { e.preventDefault(); if (active >= 0) openAnimal(results[active].uid); else if (results[0]) openAnimal(results[0].uid); else runSearch(); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (active >= 0) go(results[active].uid); else if (results[0]) go(results[0].uid); else runSearch(); }
   else if (e.key === 'Escape') { hideResults(); }
 });
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.search')) hideResults(); });
@@ -425,10 +428,10 @@ $('herdForm').addEventListener('submit', (e) => { e.preventDefault(); const v = 
 $('herdIn').addEventListener('input', () => $('herdIn').setCustomValidity(''));
 
 /* ---------------- tools ---------------- */
-const zoomBy = (k) => cy.animate({ zoom: { level: cy.zoom() * k, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }, duration: 160 });
+const zoomBy = (k) => S.view === 'all' ? dump?.zoom(k) : cy.animate({ zoom: { level: cy.zoom() * k, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }, duration: 160 });
 $('zin').addEventListener('click', () => zoomBy(1.4));
 $('zout').addEventListener('click', () => zoomBy(1 / 1.4));
-$('fit').addEventListener('click', () => fitSmart(S.selected ?? S.focus));
+$('fit').addEventListener('click', () => (S.view === 'all' ? dump?.fit() : fitSmart(S.selected ?? S.focus)));
 $('relayout').addEventListener('click', () => { layout({ fit: true, animate: false }); });
 
 /* The detail card sits beside (desktop) or under (phone) the canvas rather than over it, so the
@@ -445,6 +448,103 @@ new ResizeObserver(fitCanvas).observe($('card'));
 new MutationObserver(fitCanvas).observe($('card'), { attributes: true, attributeFilter: ['hidden'] });
 addEventListener('resize', fitCanvas);
 
+/* ---------------- whole catalog ---------------- */
+/* Every animal as a dot, no filters (dump.js). Built on first use; the pages keep streaming
+   in the background until the whole catalog is on screen, and the data stays in memory so
+   switching back and forth is instant. */
+const isTouch = matchMedia('(pointer: coarse)').matches;
+let dump = null; let dumpFailed = false;
+const num = (n) => n.toLocaleString('en-US');
+
+function ensureDump() {
+  if (dump || dumpFailed) return dump;
+  dump = createDump({
+    glCanvas: $('dumpGl'), overlay: $('dumpOv'), api, breedName, isTouch,
+    onPick: (uid) => { if (uid) renderDumpCard(uid); else closeDumpCard(); },
+    onState: paintHud,
+  });
+  if (!dump) dumpFailed = true;
+  return dump;
+}
+
+function paintHud(s) {
+  const text = $('dumpText'); const go = $('dumpGo');
+  const of = s.total && !s.done ? ` of about ${num(Math.max(s.total, s.loaded))}` : '';
+  let label = ''; let icon = ''; let act = null;
+  if (s.error) { text.textContent = `Stopped at ${num(s.loaded)} animals. ${s.error}`; label = 'Try again'; icon = 'rotate-cw'; act = () => dump.start(); }
+  else if (s.done) { text.textContent = `All ${num(s.loaded)} animals are on screen.`; }
+  else if (s.capped) { text.textContent = `Showing the first ${num(s.loaded)} animals to keep this phone smooth.`; label = 'Load the rest'; icon = 'play'; act = () => dump.loadAll(); }
+  else if (s.running) { text.textContent = `Loading animals: ${num(s.loaded)}${of}`; label = 'Pause'; icon = 'pause'; act = () => dump.pause(); }
+  else { text.textContent = `Paused at ${num(s.loaded)}${of} animals.`; label = 'Resume'; icon = 'play'; act = () => dump.start(); }
+  const pct = s.done ? 100 : s.total ? Math.min(99, Math.round((s.loaded / s.total) * 100)) : 0;
+  $('dumpBar').style.width = `${pct}%`; $('dumpMeter').setAttribute('aria-valuenow', String(pct));
+  go.hidden = !act;
+  if (act) { go.replaceChildren(el('i', { 'data-lucide': icon }), el('span', {}, label)); go.onclick = act; icons(); }
+}
+
+async function enterAll({ push = true } = {}) {
+  if (S.view === 'all') return;
+  if (!ensureDump()) { note('This browser cannot draw the whole catalog. It needs WebGL, which is turned off here.', 6000); return; }
+  ++loadSeq; hideResults(); setFilters(false); S.view = 'all';
+  $('empty').hidden = true; $('cy').hidden = true; $('dump').hidden = false; $('card').hidden = true;
+  $('legend').hidden = true; $('tools').hidden = false; $('relayout').hidden = true;
+  const fb = $('filterBtn'); fb.disabled = true; fb.classList.add('filter-off'); fb.title = 'Filters are off in the whole catalog view';
+  const b = $('dumpBtn'); b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', 'Back to the filtered graph'); b.title = 'Back to the filtered graph';
+  b.replaceChildren(el('i', { 'data-lucide': 'filter' }), el('span', {}, 'Filtered graph')); icons();
+  dump.show(); dump.start();
+  if (push) history.pushState({ view: 'all' }, '', '?view=all');
+  fitCanvas();
+}
+
+/** Back to the filtered graph's own screen. Quiet when the whole-catalog view is not open. */
+function leaveAll() {
+  if (S.view !== 'all') return;
+  S.view = 'graph'; dump?.hide(); dump?.clear();
+  $('dump').hidden = true; $('cy').hidden = false; $('card').hidden = true; $('relayout').hidden = false;
+  const fb = $('filterBtn'); fb.disabled = false; fb.classList.remove('filter-off'); fb.title = '';
+  const b = $('dumpBtn'); b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Whole catalog'); b.title = 'Show every animal in the catalog, with no filters';
+  b.replaceChildren(el('i', { 'data-lucide': 'telescope' }), el('span', {}, 'Whole catalog')); icons();
+  const has = S.nodes.size > 0; chrome(has); $('empty').hidden = has;
+  cy.resize(); if (has) cy.fit(cy.nodes(), 40);
+}
+
+function exitAll() {
+  leaveAll();
+  history.pushState({}, '', S.focus ? `?a=${encodeURIComponent(S.focus)}` : S.herd ? `?herd=${encodeURIComponent(S.herd)}` : location.pathname);
+}
+$('dumpBtn').addEventListener('click', () => (S.view === 'all' ? exitAll() : enterAll()));
+$('dumpHud').addEventListener('change', (e) => {
+  if (e.target.name === 'dumpColor') { dump.setMode(e.target.value); $('dumpKey').hidden = e.target.value !== 'sex'; }
+  if (e.target.id === 'dumpLines') dump.setEdges(e.target.checked);
+});
+
+function closeDumpCard() { S.dumpSel = null; $('card').hidden = true; dump?.clear(); }
+function renderDumpCard(uid) {
+  S.dumpSel = uid; const info = dump.info(uid); const card = $('card'); card.hidden = false;
+  const head = el('div', { className: 'card-head' }, el('h2', { id: 'cardName' }, uid),
+    el('button', { className: 'icon-btn', type: 'button', 'aria-label': 'Close details', onclick: closeDumpCard }, el('i', { 'data-lucide': 'x' })));
+  const facts = el('div', { className: 'facts' }, el('b', {}, info?.sex === 'M' ? 'Bull' : info?.sex === 'F' ? 'Cow or heifer' : 'Sex unknown'),
+    info?.year ? el('span', {}, `Born ${info.year}`) : '', info ? el('span', {}, breedName(info.breed)) : '');
+  const acts = el('div', { className: 'acts' }, el('button', { className: 'btn primary', type: 'button', style: 'grid-column:1/-1', onclick: () => openAnimal(uid) }, el('i', { 'data-lucide': 'git-fork' }), 'Open its pedigree graph'));
+  const more = el('div', { id: 'more' }, el('div', { className: 'sk', style: 'width:60%' }), el('div', { className: 'sk', style: 'width:85%' }));
+  card.replaceChildren(head, el('div', { className: 'card-body' }, facts, acts, more)); icons();
+  api('animal', { uid }).then((d) => {
+    if (S.view !== 'all' || S.dumpSel !== uid) return;
+    $('cardName').textContent = d.name;
+    const chips = el('div', { className: 'chips' }, d.regs.map(reg), d.carrier.map((c) => el('span', { className: 'chip warn' }, `Carrier: ${c}`)), d.owners.map((o) => el('span', { className: 'chip' }, o)));
+    $('more').replaceChildren(chips, ...moreBlocks(d)); icons();
+  }).catch(() => { const m = $('more'); if (m) m.replaceChildren(el('p', { className: 'r-note' }, 'The full record did not load.')); });
+}
+
+/** A search hit: fly to it on the whole-catalog map when it has streamed in, otherwise open its pedigree. */
+function go(uid) {
+  if (S.view !== 'all') { openAnimal(uid); return; }
+  hideResults();
+  if (dump.flyTo(uid)) { renderDumpCard(uid); return; }
+  note('That animal has not loaded onto the map yet. Opening its pedigree graph.', 4500);
+  openAnimal(uid);
+}
+
 /* ---------------- boot ---------------- */
 async function loadBreeds() {
   try {
@@ -455,6 +555,8 @@ async function loadBreeds() {
 }
 function fromUrl() {
   const p = new URLSearchParams(location.search);
+  if (p.get('view') === 'all') { enterAll({ push: false }); return; }
+  leaveAll();
   if (p.get('a')) openAnimal(p.get('a'), { push: false });
   else if (p.get('herd')) { $('herdIn').value = p.get('herd'); openHerd(p.get('herd'), { push: false }); }
   else { reset(); chrome(false); $('empty').hidden = false; }
@@ -463,4 +565,4 @@ addEventListener('popstate', fromUrl);
 icons(); loadBreeds(); fromUrl();
 if (framed) document.documentElement.classList.add('framed');
 // Test hook: the browser checks drive the graph without synthesizing canvas clicks.
-window.__graph = { cy, S, openAnimal, openHerd };
+window.__graph = { cy, S, openAnimal, openHerd, enterAll, leaveAll, get dump() { return dump; } };

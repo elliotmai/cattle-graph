@@ -3,10 +3,11 @@
 // the function runs them on the catalog_reader pool. Nothing here writes, and
 // every user value is a bound parameter.
 //
-// Never load the whole catalog (1.4M animals): every call answers a bounded
-// neighborhood -- a search page, one animal's relatives, one herd's first N.
+// The graph calls answer a bounded neighborhood -- a search page, one animal's
+// relatives, one herd's first N. The one exception is dump(), the "whole
+// catalog" view: bare skeleton rows in keyset pages the browser streams in.
 
-export const LIMITS = { up: 6, down: 3, search: 40, siblings: 60, perLevel: 120, total: 300, herd: 250 };
+export const LIMITS = { up: 6, down: 3, search: 40, siblings: 60, perLevel: 120, total: 300, herd: 250, dumpPage: 30000, dumpMax: 50000 };
 
 const clamp = (v, lo, hi, d) => {
   const n = Number.parseInt(v, 10);
@@ -190,4 +191,25 @@ export async function breeds(query) {
       union all
       select (select min(association) from catalog.registration where association > t.code) from t where t.code is not null
     ) select code from t where code is not null order by code`);
+}
+
+/**
+ * One keyset page of the whole catalog, for the "whole catalog" view: just the
+ * skeleton the canvas draws (uid, sex, birth year, parents) as compact arrays,
+ * in uid order, `after` being the last uid of the previous page. No names, no
+ * owners, no joins -- a primary-key range scan, so every page costs the same.
+ * `total` (a planner estimate, first page only) lets the browser show progress.
+ */
+export async function dump(query, { after = '', limit } = {}) {
+  const n = clamp(limit, 1, LIMITS.dumpMax, LIMITS.dumpPage);
+  const rows = await query(
+    `select uid, sex, nullif(left(dob, 4), '') as y, sire_uid as s, dam_uid as d
+       from catalog.animal where uid > $1 order by uid limit $2`, [String(after), n]);
+  const out = { rows: rows.map((r) => [r.uid, r.sex || '', r.y && /^\d{4}$/.test(r.y) ? Number(r.y) : 0, r.s || '', r.d || '']),
+    next: rows.length === n ? rows[rows.length - 1].uid : null };
+  if (!after) {
+    const [t] = await query(`select greatest(reltuples, 0)::bigint as n from pg_class where oid = 'catalog.animal'::regclass`);
+    out.total = Number(t?.n ?? 0);
+  }
+  return out;
 }

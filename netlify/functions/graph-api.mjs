@@ -7,7 +7,7 @@
  * neighborhood, see lib/graph.mjs). GRAPH_EDGE_URL overrides it for a preview.
  */
 const EDGE = (process.env.GRAPH_EDGE_URL ?? 'https://fcjiummxpacwriwopcho.supabase.co/functions/v1/catalog-graph').replace(/\/$/, '');
-const ROUTES = new Set(['search', 'neighborhood', 'herd', 'animal', 'breeds']);
+const ROUTES = new Set(['search', 'neighborhood', 'herd', 'animal', 'breeds', 'dump']);
 
 export default async (request) => {
   const url = new URL(request.url);
