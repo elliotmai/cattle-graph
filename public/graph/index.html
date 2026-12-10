@@ -51,9 +51,11 @@
     <div id="cy" role="application" aria-label="Pedigree graph. Select an animal to see its record."></div>
 
     <div class="dump" id="dump" hidden>
+      <div class="dump-map">
       <canvas id="dumpGl" aria-hidden="true"></canvas>
       <canvas id="dumpOv" tabindex="0" role="application"
         aria-label="Whole catalog. Each dot is an animal, birth year across and breed down. Drag to pan, scroll or pinch to zoom, select a dot for its record. Plus and minus zoom, arrow keys pan."></canvas>
+      </div>
       <div class="dump-hud" id="dumpHud">
         <p class="dump-text" id="dumpText" role="status" aria-live="polite"></p>
         <div class="dump-meter" id="dumpMeter" role="progressbar" aria-label="Animals loaded" aria-valuemin="0" aria-valuemax="100"><i id="dumpBar"></i></div>
