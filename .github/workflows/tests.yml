@@ -29,6 +29,16 @@ jobs:
   js:
     name: js
     runs-on: ubuntu-latest
+    # A throwaway Postgres for test/graph.test.mjs (the herd graph's queries).
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: cattle_graph_test
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v6
 
@@ -42,7 +52,16 @@ jobs:
       # ci, not install: the committed lockfile is the point of pinning.
       - run: npm ci
 
+      # Netlify's build command is empty, so the herd graph page ships as the
+      # committed bundle. Rebuild it and fail if the copy in git is stale.
+      - name: herd graph bundle is up to date
+        run: |
+          npm run build:graph
+          git diff --exit-code -- public/graph
+
       - name: npm test
+        env:
+          CATALOG_TEST_DATABASE_URL: postgresql://postgres:test@localhost:5433/cattle_graph_test
         run: npm test
 
   python:

@@ -107,3 +107,23 @@ RETURN path;
 Check each association's Terms of Service and `robots.txt` before bulk crawling —
 several registries prohibit scraping, and some data is members-only. Rate-limit
 politely, and ask associations about data-access agreements or APIs for anything ongoing.
+
+## Herd graph (`/graph`)
+
+An interactive pedigree graph over the Supabase catalog (1.4M animals), reading
+the same `catalog` schema GalaxyFarm does. It never loads the catalog: every
+request answers one bounded neighborhood.
+
+- **Page:** `public/graph/index.html`; source in `graph-src/` (Cytoscape + dagre, Lucide icons), bundled
+  by `npm run build:graph` into `public/graph/app.js`. Netlify's build command is empty, so the bundle is
+  committed and CI fails when it is stale.
+- **API:** `netlify/functions/graph-api.mjs` at `/api/graph/{search,neighborhood,herd,animal,breeds}`;
+  queries are in `netlify/lib/graph.mjs`. It needs `CATALOG_DATABASE_URL` (the `catalog_reader` transaction-pooler
+  string, the same variable GalaxyFarm uses) on the Netlify site; without it the page says the catalog is not connected.
+- **Use:** search a name, registration number or tattoo; click an animal for its record; open parents, offspring or
+  siblings a step at a time; filter by breed, sex, owner, tested-trait carriers; or open a whole herd by owner name.
+  The card gives a lower-bound inbreeding coefficient from the loaded generations and can highlight common ancestors.
+- **Owner search** wants the `registration_owner_trgm` index (Hive migration `20261210030000`); without it a herd
+  lookup is a 7 second table scan.
+- **Local preview:** build a throwaway Postgres from `deploy/catalog.sql`, load `test/fixtures/seed_catalog.sql`, then
+  `CATALOG_DATABASE_URL=postgresql://dev:dev@localhost/cattle_dev node scripts/dev-graph.mjs`.
