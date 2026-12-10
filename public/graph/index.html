@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+  // Inside Hive's frame: no pinch or double-tap zoom on the page (the graph has its own pinch).
+  if (window.parent !== window) {
+    document.documentElement.classList.add('framed');
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+  }
+</script>
+<meta name="color-scheme" content="light dark">
+<title>Herd graph · Cattle Graph</title>
+<script src="https://hive.flyingdoublemranch.com/hive-track.js" defer></script>
+<script>(function s(n){if(window.hiveTrack)return window.hiveTrack.start({app:'cattlegraph'});if(n<20)setTimeout(function(){s(n+1)},500)})(0)</script>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f1e6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17130d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/graph/graph.css">
+
+<div class="app" id="app">
+  <header class="bar">
+    <a class="back" href="/" aria-label="Back to the crawl board"><i data-lucide="arrow-left"></i></a>
+    <h1>Herd graph</h1>
+
+    <div class="search">
+      <i data-lucide="search" class="search-icon"></i>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
+        placeholder="Name, number or tattoo" aria-label="Search animals"
+        role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+      <button id="qclear" class="icon-btn" type="button" aria-label="Clear search" hidden><i data-lucide="x"></i></button>
+      <ul id="results" role="listbox" aria-label="Matching animals" hidden></ul>
+    </div>
+
+    <button id="filterBtn" class="btn" type="button" aria-expanded="false" aria-controls="filters">
+      <i data-lucide="sliders-horizontal"></i><span>Filters</span><b id="fcount" hidden>0</b>
+    </button>
+  </header>
+
+  <main class="stage">
+    <div id="cy" role="application" aria-label="Pedigree graph. Select an animal to see its record."></div>
+
+    <div class="empty" id="empty">
+      <div class="empty-card">
+        <i data-lucide="git-fork"></i>
+        <h2>Pick an animal to start</h2>
+        <p>Search by name, registration number or tattoo. You will see its pedigree, then can open parents, calves and siblings one step at a time.</p>
+        <form id="herdForm" class="herd-form">
+          <label for="herdIn">Or open a whole herd by owner name</label>
+          <div class="row">
+            <input id="herdIn" type="text" autocomplete="off" placeholder="For example, Eastview Maines" minlength="3">
+            <button class="btn primary" type="submit"><i data-lucide="users"></i><span>Show herd</span></button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="status" id="status" role="status" aria-live="polite" hidden></div>
+
+    <div class="tools" id="tools" hidden>
+      <button class="icon-btn" id="zin" type="button" aria-label="Zoom in"><i data-lucide="zoom-in"></i></button>
+      <button class="icon-btn" id="zout" type="button" aria-label="Zoom out"><i data-lucide="zoom-out"></i></button>
+      <button class="icon-btn" id="fit" type="button" aria-label="Fit everything on screen"><i data-lucide="maximize"></i></button>
+      <button class="icon-btn" id="relayout" type="button" aria-label="Tidy the layout"><i data-lucide="layout-dashboard"></i></button>
+    </div>
+
+    <ul class="legend" id="legend" hidden aria-label="Legend">
+      <li><span class="sw bull"></span>Bull</li>
+      <li><span class="sw cow"></span>Cow or heifer</li>
+      <li><span class="sw pedonly"></span>Seen in a pedigree only</li>
+      <li><span class="sw carrier"></span>Carries a tested trait</li>
+      <li><span class="sw common"></span>Common ancestor</li>
+    </ul>
+
+    <section class="card" id="card" hidden aria-labelledby="cardName"></section>
+  </main>
+
+  <aside class="sheet" id="filters" hidden aria-label="Filters">
+    <div class="sheet-head">
+      <h2>Filters</h2>
+      <button class="icon-btn" id="fclose" type="button" aria-label="Close filters"><i data-lucide="x"></i></button>
+    </div>
+    <div class="fields">
+      <label class="field"><span>Breed</span>
+        <select id="fBreed"><option value="">Any breed</option></select></label>
+
+      <fieldset class="field"><legend>Sex</legend>
+        <div class="seg" role="radiogroup" aria-label="Sex">
+          <label><input type="radio" name="fSex" value="" checked><span>Any</span></label>
+          <label><input type="radio" name="fSex" value="M"><span>Bulls</span></label>
+          <label><input type="radio" name="fSex" value="F"><span>Cows</span></label>
+        </div></fieldset>
+
+      <label class="field"><span>Owner or herd</span>
+        <input id="fOwner" type="text" autocomplete="off" placeholder="Part of an owner name"></label>
+
+      <label class="check"><input id="fCarrier" type="checkbox"><span>Only carriers of a tested trait</span></label>
+      <label class="check"><input id="fFull" type="checkbox"><span>Only animals with their own registry record</span></label>
+
+      <div class="field"><span id="upLab">Ancestors to load</span>
+        <div class="stepper" role="group" aria-labelledby="upLab">
+          <button type="button" class="icon-btn" id="upMinus" aria-label="One fewer generation of ancestors"><i data-lucide="minus"></i></button>
+          <output id="upVal">3</output>
+          <button type="button" class="icon-btn" id="upPlus" aria-label="One more generation of ancestors"><i data-lucide="plus"></i></button>
+        </div></div>
+      <div class="field"><span id="downLab">Offspring to load</span>
+        <div class="stepper" role="group" aria-labelledby="downLab">
+          <button type="button" class="icon-btn" id="downMinus" aria-label="One fewer generation of offspring"><i data-lucide="minus"></i></button>
+          <output id="downVal">1</output>
+          <button type="button" class="icon-btn" id="downPlus" aria-label="One more generation of offspring"><i data-lucide="plus"></i></button>
+        </div></div>
+    </div>
+    <p class="hint" id="fHint">Breed, sex and owner narrow the search and fade other animals in the graph. Changing generations reloads the open animal.</p>
+    <div class="sheet-foot">
+      <button class="btn" id="fReset" type="button">Clear filters</button>
+      <button class="btn primary" id="fDone" type="button">Done</button>
+    </div>
+  </aside>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<script src="/graph/app.js" defer></script>
