@@ -54,12 +54,16 @@
       <div class="dump-map">
       <canvas id="dumpGl" aria-hidden="true"></canvas>
       <canvas id="dumpOv" tabindex="0" role="application"
-        aria-label="Whole catalog. Each dot is an animal, birth year across and breed down. Drag to pan, scroll or pinch to zoom, select a dot for its record. Plus and minus zoom, arrow keys pan."></canvas>
+        aria-label="Whole catalog. One connected pedigree: each dot is an animal, birth year runs across. Drag to pan, scroll the wheel or pinch to zoom, select a dot for its record. Plus and minus zoom, arrow keys pan."></canvas>
       </div>
       <div class="dump-hud" id="dumpHud">
         <p class="dump-text" id="dumpText" role="status" aria-live="polite"></p>
         <div class="dump-meter" id="dumpMeter" role="progressbar" aria-label="Animals loaded" aria-valuemin="0" aria-valuemax="100"><i id="dumpBar"></i></div>
         <div class="dump-row">
+          <div class="seg two" role="radiogroup" aria-label="Arrange dots">
+            <label><input type="radio" name="dumpArr" value="network" checked><span>Network</span></label>
+            <label><input type="radio" name="dumpArr" value="breed"><span>By breed</span></label>
+          </div>
           <div class="seg two" role="radiogroup" aria-label="Color dots by">
             <label><input type="radio" name="dumpColor" value="breed" checked><span>Breed</span></label>
             <label><input type="radio" name="dumpColor" value="sex"><span>Sex</span></label>

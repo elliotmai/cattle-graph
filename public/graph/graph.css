@@ -142,6 +142,7 @@ html:not(.framed) .back{display:grid}
 .dump-meter i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s var(--ease)}
 .dump-row{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);align-items:center}
 .seg.two{grid-template-columns:repeat(2,1fr);min-width:9rem}
+.dump-row .seg{min-width:11rem}.dump-row .seg+.seg{min-width:8rem}
 .dump-key{list-style:none;display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);font-size:.8125rem;color:var(--dim)}
 .dump-key li{display:flex;align-items:center;gap:var(--s2)}
 .sw.unk{background:var(--unk)}
