@@ -117,9 +117,11 @@ request answers one bounded neighborhood.
 - **Page:** `public/graph/index.html`; source in `graph-src/` (Cytoscape + dagre, Lucide icons), bundled
   by `npm run build:graph` into `public/graph/app.js`. Netlify's build command is empty, so the bundle is
   committed and CI fails when it is stale.
-- **API:** `netlify/functions/graph-api.mjs` at `/api/graph/{search,neighborhood,herd,animal,breeds}`;
-  queries are in `netlify/lib/graph.mjs`. It needs `CATALOG_DATABASE_URL` (the `catalog_reader` transaction-pooler
-  string, the same variable GalaxyFarm uses) on the Netlify site; without it the page says the catalog is not connected.
+- **API:** `/api/graph/{search,neighborhood,herd,animal,breeds}`. The Netlify function (`netlify/functions/graph-api.mjs`)
+  only forwards to the `catalog-graph` Supabase edge function (`supabase/functions/catalog-graph/`, deployed with the
+  Supabase tools/CLI, `verify_jwt` off), which runs beside the database in a READ ONLY transaction. So the Netlify site holds
+  **no database password**. The routes and queries live in `netlify/lib/graph-http.mjs` and `graph.mjs`; the edge
+  folder has copies (`npm run sync:edge`, checked in CI). Redeploy the function after changing either.
 - **Use:** search a name, registration number or tattoo; click an animal for its record; open parents, offspring or
   siblings a step at a time; filter by breed, sex, owner, tested-trait carriers; or open a whole herd by owner name.
   The card gives a lower-bound inbreeding coefficient from the loaded generations and can highlight common ancestors.

@@ -122,5 +122,5 @@ test('detail returns every registry copy, and breeds lists associations', { skip
   assert.equal(d.registrations.length, 2);
   assert.deepEqual(d.defects.map((x) => x.status), ['F', 'C']);
   assert.equal(await graph.detail(q, 'NOPE'), null);
-  assert.equal((await graph.breeds(q)).find((b) => b.code === 'MAINE').n, 5);
+  assert.deepEqual((await graph.breeds(q)).map((b) => b.code), ['CHIA', 'MAINE', 'SHORT']);
 });

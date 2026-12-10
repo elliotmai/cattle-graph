@@ -59,6 +59,9 @@ jobs:
           npm run build:graph
           git diff --exit-code -- public/graph
 
+      - name: edge function copies are up to date
+        run: npm run sync:edge -- --check
+
       - name: npm test
         env:
           CATALOG_TEST_DATABASE_URL: postgresql://postgres:test@localhost:5433/cattle_graph_test

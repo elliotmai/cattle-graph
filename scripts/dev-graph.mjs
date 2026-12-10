@@ -4,14 +4,18 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import api from '../netlify/functions/graph-api.mjs';
+import pg from 'pg';
+import { handle } from '../netlify/lib/graph-http.mjs';
+
+const pool = new pg.Pool({ connectionString: process.env.CATALOG_DATABASE_URL, max: 3 });
+const query = async (text, params) => (await pool.query(text, params)).rows;
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon' };
 const port = Number(process.env.PORT ?? 8888);
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
   if (url.pathname.startsWith('/api/graph/')) {
-    const r = await api(new Request(url));
+    const r = await handle(new Request(url), query);
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(await r.text()); return;
   }
   let path = url.pathname.endsWith('/') ? `${url.pathname}index.html` : url.pathname;
