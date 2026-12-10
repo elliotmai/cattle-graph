@@ -515,6 +515,7 @@ function exitAll() {
 $('dumpBtn').addEventListener('click', () => (S.view === 'all' ? exitAll() : enterAll()));
 $('dumpHud').addEventListener('change', (e) => {
   if (e.target.name === 'dumpColor') { dump.setMode(e.target.value); $('dumpKey').hidden = e.target.value !== 'sex'; }
+  if (e.target.name === 'dumpArr') dump.setArrange(e.target.value);
   if (e.target.id === 'dumpLines') dump.setEdges(e.target.checked);
 });
 
