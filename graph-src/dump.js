@@ -269,7 +269,7 @@ export function createDump({ glCanvas, overlay, api, breedName, onPick, onState,
   };
 
   // 1.4M lines are a haze at full view, so they fade in as the map is zoomed.
-  const edgeAlpha = () => Math.min(0.42, Math.max(0, (view.z - 2.2) * 0.011));
+  const edgeAlpha = () => Math.min(0.16, Math.max(0, (view.z - 2.4) * 0.0045));
 
   function drawGl() {
     gl.viewport(0, 0, glCanvas.width, glCanvas.height);
