@@ -450,7 +450,7 @@ async function loadBreeds() {
   try {
     const { breeds } = await api('breeds');
     const sel = $('fBreed');
-    breeds.forEach((b) => sel.append(el('option', { value: b.code }, `${breedName(b.code)} (${b.n.toLocaleString('en-US')})`)));
+    [...breeds].sort((x, y) => breedName(x.code).localeCompare(breedName(y.code))).forEach((b) => sel.append(el('option', { value: b.code }, breedName(b.code))));
   } catch { /* the filter simply stays at "Any breed" */ }
 }
 function fromUrl() {

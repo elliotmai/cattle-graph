@@ -178,7 +178,16 @@ export async function detail(query, uid) {
   return { ...a, registrations: regs, composition: comp, defects };
 }
 
-/** Which breeds exist, for the filter chips. Small and stable, so the function caches it. */
+/**
+ * Which breeds exist, for the filter. A loose index scan down the primary key
+ * (association, reg_number): one probe per breed, where count(*) group by read
+ * all 1.5M registrations (8 s).
+ */
 export async function breeds(query) {
-  return query('select association as code, count(*)::int as n from catalog.registration group by 1 order by 2 desc');
+  return query(`
+    with recursive t as (
+      select min(association) as code from catalog.registration
+      union all
+      select (select min(association) from catalog.registration where association > t.code) from t where t.code is not null
+    ) select code from t where code is not null order by code`);
 }

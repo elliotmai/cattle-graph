@@ -5,18 +5,19 @@
   "type": "module",
   "description": "Netlify functions for the read-only cattle-graph status board. The crawler itself is Python; this is only the published view.",
   "dependencies": {
-    "@netlify/blobs": "^8.1.0",
-    "pg": "^8.23.1"
+    "@netlify/blobs": "^8.1.0"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "build:graph": "node scripts/build-graph.mjs"
+    "build:graph": "node scripts/build-graph.mjs",
+    "sync:edge": "node scripts/sync-edge.mjs"
   },
   "devDependencies": {
     "cytoscape": "^3.35.1",
     "cytoscape-dagre": "^4.1.0",
     "dagre": "^0.8.5",
     "esbuild": "^0.28.2",
-    "lucide": "^1.89.0"
+    "lucide": "^1.89.0",
+    "pg": "^8.23.1"
   }
 }
