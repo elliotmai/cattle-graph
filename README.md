@@ -107,3 +107,28 @@ RETURN path;
 Check each association's Terms of Service and `robots.txt` before bulk crawling —
 several registries prohibit scraping, and some data is members-only. Rate-limit
 politely, and ask associations about data-access agreements or APIs for anything ongoing.
+
+## Herd graph (`/graph`)
+
+An interactive pedigree graph over the Supabase catalog (1.4M animals), reading
+the same `catalog` schema GalaxyFarm does. The filtered graph never loads the catalog: every
+request answers one bounded neighborhood. The one exception is the **Whole catalog** toggle
+(`graph-src/dump.js`, route `dump`): every animal as a dot, birth year across and breed down, streamed in
+keyset pages of 40k rows into typed arrays and drawn with one WebGL program (no per-node DOM or objects).
+Phones stop at 300k animals until asked for the rest.
+
+- **Page:** `public/graph/index.html`; source in `graph-src/` (Cytoscape + dagre, Lucide icons), bundled
+  by `npm run build:graph` into `public/graph/app.js`. Netlify's build command is empty, so the bundle is
+  committed and CI fails when it is stale.
+- **API:** `/api/graph/{search,neighborhood,herd,animal,breeds,dump}`. The Netlify function (`netlify/functions/graph-api.mjs`)
+  only forwards to the `catalog-graph` Supabase edge function (`supabase/functions/catalog-graph/`, deployed with the
+  Supabase tools/CLI, `verify_jwt` off), which runs beside the database in a READ ONLY transaction. So the Netlify site holds
+  **no database password**. The routes and queries live in `netlify/lib/graph-http.mjs` and `graph.mjs`; the edge
+  folder has copies (`npm run sync:edge`, checked in CI). Redeploy the function after changing either.
+- **Use:** search a name, registration number or tattoo; click an animal for its record; open parents, offspring or
+  siblings a step at a time; filter by breed, sex, owner, tested-trait carriers; or open a whole herd by owner name.
+  The card gives a lower-bound inbreeding coefficient from the loaded generations and can highlight common ancestors.
+- **Owner search** wants the `registration_owner_trgm` index (Hive migration `20261210030000`); without it a herd
+  lookup is a 7 second table scan.
+- **Local preview:** build a throwaway Postgres from `deploy/catalog.sql`, load `test/fixtures/seed_catalog.sql`, then
+  `CATALOG_DATABASE_URL=postgresql://dev:dev@localhost/cattle_dev node scripts/dev-graph.mjs`.

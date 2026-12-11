@@ -91,6 +91,8 @@ create index if not exists animal_tattoo           on catalog.animal (tattoo tex
 create index if not exists registration_animal   on catalog.registration (animal_uid);
 create index if not exists registration_number   on catalog.registration (reg_number);
 create index if not exists registration_number_trgm on catalog.registration using gin (reg_number extensions.gin_trgm_ops);
+-- Herd search by part of an owner's name (cattle-graph /graph). Hive migration 20261210030000.
+create index if not exists registration_owner_trgm on catalog.registration using gin (owner extensions.gin_trgm_ops);
 create index if not exists composition_breed on catalog.composition (breed, percent);
 create index if not exists defect_test_defect on catalog.defect_test (defect, status);
 create index if not exists dna_case_animal on catalog.dna_case (animal_uid);

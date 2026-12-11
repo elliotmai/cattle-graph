@@ -536,6 +536,11 @@ export function renderHtml(s) {
     margin:var(--s7) 0 var(--s3);
   }
   .masthead + .sect, .banner + .sect{margin-top:0}
+  .graph-link{display:inline-flex; align-items:center; gap:var(--s2); margin-top:var(--s3); min-height:2.75rem;
+    padding:0 var(--s4); border:1px solid var(--rule); border-radius:var(--r-sm); background:var(--card);
+    color:var(--ink); font-weight:600; font-size:var(--t-sm); text-decoration:none}
+  .graph-link:hover{border-color:var(--tan)}
+  .graph-link i,.graph-link svg{width:1.125rem; height:1.125rem; color:var(--tan)}
   .sect h2{font-family:var(--slab); font-weight:700; font-size:var(--t-lg); line-height:1.2}
   .sect .label{white-space:nowrap}
 
@@ -741,6 +746,7 @@ export function renderHtml(s) {
   <header class="masthead">
     <h1>Cattle Graph</h1>
     <p>Pedigree crawl progress across ${n || 'the'} breed ${n === 1 ? 'registry' : 'registries'}</p>
+    <a class="graph-link" href="/graph/"><i data-lucide="git-fork"></i>Explore the herd graph</a>
   </header>
 
   ${s.reporting ? '' : `<p class="banner"><strong>These numbers are not live.</strong>
