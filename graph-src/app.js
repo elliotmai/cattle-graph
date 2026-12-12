@@ -409,7 +409,12 @@ function mark(i) {
   qin.setAttribute('aria-activedescendant', `opt${i}`); rbox.children[i]?.scrollIntoView({ block: 'nearest' });
 }
 qin.addEventListener('input', () => { clearTimeout(st); st = setTimeout(runSearch, 250); $('qclear').hidden = !qin.value; });
-qin.addEventListener('focus', () => { if (qin.value.trim().length >= 2 && rbox.children.length) showResults(); });
+/* Picking a hit hides the list but leaves the box focused, so a second tap on it fires no `focus`
+   and used to do nothing (usage showed 4 rage taps right after a pick). Show the list on any tap or
+   focus, and select the text so typing replaces the last search. */
+function reopenResults() { if (qin.value.trim().length >= 2 && rbox.children.length) showResults(); }
+qin.addEventListener('focus', () => { reopenResults(); qin.select(); });
+qin.addEventListener('click', reopenResults);
 qin.addEventListener('keydown', (e) => {
   const n = results.length;
   if (e.key === 'ArrowDown' && n) { e.preventDefault(); mark((active + 1) % n); }
@@ -433,6 +438,18 @@ $('zin').addEventListener('click', () => zoomBy(1.4));
 $('zout').addEventListener('click', () => zoomBy(1 / 1.4));
 $('fit').addEventListener('click', () => (S.view === 'all' ? dump?.fit() : fitSmart(S.selected ?? S.focus)));
 $('relayout').addEventListener('click', () => { layout({ fit: true, animate: false }); });
+
+/* The title read as a button (3 dead taps in a day): it clears the search and refits what is on screen. */
+$('home').addEventListener('click', () => {
+  clearTimeout(st); sc?.abort(); qin.value = ''; $('qclear').hidden = true; hideResults(); qin.blur();
+  if (S.view === 'all') dump?.fit(); else if (S.nodes.size) fitSmart(S.selected ?? S.focus);
+});
+
+/* A filter's name is text above its box; tapping the name opens the box, as a person expects. */
+document.querySelectorAll('.field > span').forEach((label) => {
+  const sel = label.parentElement.querySelector('select');
+  if (sel && sel.showPicker) label.addEventListener('click', (e) => { e.preventDefault(); try { sel.showPicker(); } catch { sel.focus(); } });
+});
 
 /* The detail card sits beside (desktop) or under (phone) the canvas rather than over it, so the
    animal being read is never hidden behind its own card. */
