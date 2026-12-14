@@ -47,6 +47,8 @@ html:not(.framed) .app{padding-top:env(safe-area-inset-top)}
 .bar{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);min-height:var(--bar-h);
   border-bottom:1px solid var(--rule);background:var(--paper);position:relative;z-index:30}
 .bar h1{font:700 1.125rem/1.2 var(--slab);white-space:nowrap}
+.bar h1 .home{font:inherit;color:inherit;background:none;border:0;padding:.5rem .25rem;min-height:2.75rem;border-radius:var(--r);cursor:pointer}
+.bar h1 .home:hover{background:var(--rule-soft)}
 .back{display:none;place-items:center;width:2.75rem;height:2.75rem;border-radius:var(--r);color:var(--dim);text-decoration:none}
 html:not(.framed) .back{display:grid}
 .back:hover{background:var(--rule-soft);color:var(--ink)}
