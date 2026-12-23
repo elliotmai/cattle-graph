@@ -25,6 +25,11 @@ ExecStart=/bin/bash -c 'exec /opt/cattle-graph/.venv/bin/python /opt/cattle-grap
 # Every Angus number any breed's pedigree cites joins the Angus lane
 # (crawl-angus), which picks new rows up on its next idle check.
 ExecStart=/bin/bash -c '[ -f /opt/cattle-graph/frontier_ANGUSHB.db ] && /opt/cattle-graph/.venv/bin/python /opt/cattle-graph/deploy/angus_seeds.py --queue frontier_ANGUSHB.db || true'
+# Animals on GalaxyFarm's sale lots that the catalog does not hold yet, and the
+# videos on those lots (deploy/sale_seeds.py, deploy/save_videos.py). GF_URL and
+# GF_CRON_KEY live in /etc/cattle-graph.env; without them both do nothing.
+ExecStart=-/opt/cattle-graph/.venv/bin/python /opt/cattle-graph/deploy/sale_seeds.py
+ExecStart=-/opt/cattle-graph/.venv/bin/python /opt/cattle-graph/deploy/save_videos.py
 # Every blocked crawler (any breed, and the Angus lane) gets one gentle probe a day (deploy/retry_blocked.sh): if
 # the site answers, its crawler starts again; if not, it stays stopped and the
 # board's watcher tells the phone the retry failed.

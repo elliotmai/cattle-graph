@@ -1,0 +1,7 @@
+[Unit]
+Description=Probe stalled crawl lanes once and restart those whose origin answers
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/cattle-graph.env
+ExecStart=/opt/cattle-graph/deploy/probe_stalled.sh
